@@ -1,0 +1,3716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ElektroPlan — Editor Diagram Panel & Instalasi Listrik</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+    }
+    input, textarea, select {
+      user-select: text;
+    }
+    .canvas-bg {
+      background-color: #e2e8f0;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .handle-point {
+      cursor: pointer;
+      transition: r 0.1s ease;
+    }
+    .handle-point:hover {
+      r: 7;
+    }
+    .mid-handle-point {
+      cursor: copy;
+      transition: opacity 0.12s ease;
+    }
+    .mid-handle-point:hover {
+      opacity: 1 !important;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body, html, #app-container, #canvas-wrapper {
+        background: white !important;
+        overflow: visible !important;
+        height: auto !important;
+        width: 100% !important;
+      }
+      #diagram-svg {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- HEADER / TOOLBAR ATAS -->
+  <header class="no-print bg-white border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-sm z-20">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+        <i data-lucide="zap" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">ElektroPlan</h1>
+        <p class="text-[11px] text-slate-500 hidden sm:block">Editor Diagram Panel & Instalasi Listrik (Standar PUIL)</p>
+      </div>
+    </div>
+
+    <!-- KONTROL UTAMA TENGAH -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button id="btn-toggle-left" title="Tampilkan / Sembunyikan Panel Komponen Kiri" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition">
+        <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
+        <span class="hidden xl:inline">Panel Kiri</span>
+      </button>
+      <button id="btn-toggle-right" title="Tampilkan / Sembunyikan Panel Properti Kanan" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition">
+        <i data-lucide="panel-right" class="w-3.5 h-3.5"></i>
+        <span class="hidden xl:inline">Panel Kanan</span>
+      </button>
+
+      <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+
+      <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+        <button id="btn-undo" title="Urungkan Perubahan (Ctrl+Z)" class="px-2 py-1 rounded-md hover:bg-white text-slate-700 disabled:opacity-40 text-xs font-medium flex items-center gap-1 transition">
+          <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Undo</span>
+        </button>
+        <div class="h-4 w-px bg-slate-200"></div>
+        <button id="btn-redo" title="Ulangi Perubahan (Ctrl+Y)" class="px-2 py-1 rounded-md hover:bg-white text-slate-700 disabled:opacity-40 text-xs font-medium flex items-center gap-1 transition">
+          <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Redo</span>
+        </button>
+      </div>
+
+      <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+
+      <button id="btn-grid" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition">
+        <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Grid</span>
+      </button>
+      <button id="btn-snap" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition">
+        <i data-lucide="magnet" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Snap</span>
+      </button>
+      <button id="btn-toggle-hint" title="Tampilkan / Sembunyikan Petunjuk Singkat" class="px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition">
+        <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Petunjuk</span>
+      </button>
+
+      <div class="h-5 w-px bg-slate-200 mx-1"></div>
+
+      <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+        <button id="btn-zoom-out" class="p-1.5 rounded-md hover:bg-white text-slate-700 transition" title="Perkecil">
+          <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+        </button>
+        <span id="zoom-label" class="px-2 text-xs font-semibold text-slate-700 min-w-[46px] text-center">100%</span>
+        <button id="btn-zoom-in" class="p-1.5 rounded-md hover:bg-white text-slate-700 transition" title="Perbesar">
+          <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- TOMBOL TEMPLATE & EKSPOR -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button id="btn-load-template" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="Muat Ulang Template Standar LKS">
+        <i data-lucide="layout-template" class="w-3.5 h-3.5 text-amber-600"></i>
+        <span class="hidden sm:inline">Template</span>
+      </button>
+      <button id="btn-clear-canvas" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="Kosongkan Kanvas">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        <span class="hidden lg:inline">Bersihkan</span>
+      </button>
+
+      <div class="h-5 w-px bg-slate-200 mx-0.5"></div>
+
+      <button id="btn-import-json" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="Buka File Proyek JSON">
+        <i data-lucide="folder-open" class="w-3.5 h-3.5 text-slate-600"></i>
+        <span class="hidden md:inline">Buka</span>
+      </button>
+      <input type="file" id="input-import-json" accept=".json" class="hidden" />
+
+      <button id="btn-export-json" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="Simpan Proyek JSON">
+        <i data-lucide="save" class="w-3.5 h-3.5 text-emerald-600"></i>
+        <span class="hidden md:inline">Simpan</span>
+      </button>
+
+      <button id="btn-export-svg" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="Unduh Vektor SVG">
+        <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-indigo-600"></i>
+        <span>SVG</span>
+      </button>
+
+      <button id="btn-export-png" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Unduh PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- AREA KERJA UTAMA -->
+  <div id="app-container" class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+    <!-- PANEL KIRI: PALET KOMPONEN -->
+    <aside id="left-sidebar" class="no-print w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0 z-10 max-h-48 lg:max-h-none transition-all">
+      <div class="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Komponen Instalasi</span>
+        <button id="btn-close-left" title="Sembunyikan Panel Kiri" class="p-1 rounded-md hover:bg-slate-200/70 text-slate-500 transition">
+          <i data-lucide="panel-left-close" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <div class="p-2.5 overflow-y-auto flex-1 space-y-3">
+        <!-- Kategori 1: Panel & Proteksi -->
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5 px-1">Panel & Proteksi</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5">
+            <button data-add="panelBox" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Box Panel Kontrol</span>
+            </button>
+
+            <button data-add="mcbBox" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="cpu" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Box MCB</span>
+            </button>
+
+            <button data-add="conduitPipe" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="minus" class="w-4 h-4 rotate-90"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Pipa Conduit</span>
+            </button>
+
+            <button data-add="pushButtonBox" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="circle-dot" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Box Push Button</span>
+            </button>
+
+            <button data-add="wallDivider" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-slate-200 text-slate-800 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="separator-vertical" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Sekat Papan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Kategori Baru: Aksesoris Pintu Panel & Alat Ukur -->
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5 px-1">Indikator & Alat Ukur Panel</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5">
+            <button data-add="panelPilotLamp" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-red-100 text-red-600 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="disc" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Lampu Indikator Panel</span>
+            </button>
+
+            <button data-add="emergencyBtn" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="octagon-alert" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Tombol Emergency</span>
+            </button>
+
+            <button data-add="selectorSwitchStandalone" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-slate-200 text-slate-800 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="gauge-circle" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Saklar Selektor</span>
+            </button>
+
+            <button data-add="voltMeter" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition">
+                V
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Volt Meter</span>
+            </button>
+
+            <button data-add="ampereMeter" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition">
+                A
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Ampere Meter</span>
+            </button>
+
+            <button data-add="freqMeter" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[11px] group-hover:scale-105 transition">
+                Hz
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Frekuensi Meter</span>
+            </button>
+
+            <button data-add="wattMeter" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition">
+                W
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Watt Meter</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Kategori 2: Beban & Saklar -->
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5 px-1">Lampu, Saklar & Stop Kontak</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5">
+            <button data-add="lamp" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-yellow-100 text-yellow-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="lightbulb" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Titik Lampu</span>
+            </button>
+
+            <button data-add="selcon" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="sun" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Sensor Selcon</span>
+            </button>
+
+            <button data-add="smartSwitch" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="wifi" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Saklar Smart WiFi</span>
+            </button>
+
+            <button data-add="singleSwitch" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="toggle-right" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Saklar Tunggal</span>
+            </button>
+
+            <button data-add="limitSwitch" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="git-fork" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Limit Switch (3 Pin)</span>
+            </button>
+
+            <button data-add="socket" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="plug" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Kotak Kontak (KK)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Kategori 3: Jalur Pipa / Kabel & Garis Bantu -->
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5 px-1">Pipa Instalasi & Garis Bantu</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5">
+            <button data-add="wireCorner" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="corner-down-right" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Pipa/Kabel Siku</span>
+            </button>
+
+            <button data-add="wireCurved" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-sky-700 text-white flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="spline" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Pipa Lengkung</span>
+            </button>
+
+            <button data-add="dashedRed" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-red-100 text-red-600 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="more-vertical" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Batas Putus Merah</span>
+            </button>
+
+            <button data-add="dashedGreen" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="move-right" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Panah Putus Hijau</span>
+            </button>
+
+            <button data-add="floorLine" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-slate-200 text-slate-800 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="minus" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Garis Lantai</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Kategori 4: Dimensi Ukuran & Anotasi -->
+        <div>
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5 px-1">Ukuran & Keterangan</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5">
+            <button data-add="dimV" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-red-100 text-red-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="move-vertical" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Ukur Vertikal</span>
+            </button>
+
+            <button data-add="dimH" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="move-horizontal" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Ukur Horizontal</span>
+            </button>
+
+            <button data-add="textNote" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="type" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Label Teks</span>
+            </button>
+
+            <button data-add="notesBox" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="list-ordered" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Blok Keterangan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- KANVAS UTAMA (TENGAH) -->
+    <main id="canvas-wrapper" class="flex-1 canvas-bg overflow-auto flex items-center justify-center p-4 sm:p-8 relative">
+      <div id="svg-container" class="bg-white shadow-xl rounded-2xl border border-slate-300 overflow-hidden transition-transform origin-center">
+        <svg id="diagram-svg" xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680" class="block bg-white touch-none">
+          <defs>
+            <!-- Panah Biru -->
+            <marker id="arrow-blue-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2b6cb0" />
+            </marker>
+            <marker id="arrow-blue-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 10 1.5 L 1 5 L 10 8.5 z" fill="#2b6cb0" />
+            </marker>
+            <!-- Panah Merah -->
+            <marker id="arrow-red-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#c53030" />
+            </marker>
+            <marker id="arrow-red-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 10 1.5 L 1 5 L 10 8.5 z" fill="#c53030" />
+            </marker>
+            <!-- Panah Hijau -->
+            <marker id="arrow-green-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2f855a" />
+            </marker>
+            <marker id="arrow-green-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 10 1.5 L 1 5 L 10 8.5 z" fill="#2f855a" />
+            </marker>
+            <!-- Panah Hitam -->
+            <marker id="arrow-black-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1e293b" />
+            </marker>
+            <marker id="arrow-black-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 10 1.5 L 1 5 L 10 8.5 z" fill="#1e293b" />
+            </marker>
+
+            <!-- Gradien 3D Pilot Lamp & Push Button pada Pintu Panel -->
+            <radialGradient id="lamp-red-grad" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ff9999" />
+              <stop offset="35%" stop-color="#ef4444" />
+              <stop offset="85%" stop-color="#b91c1c" />
+              <stop offset="100%" stop-color="#7f1d1d" />
+            </radialGradient>
+            <radialGradient id="lamp-yellow-grad" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#fef08a" />
+              <stop offset="35%" stop-color="#facc15" />
+              <stop offset="85%" stop-color="#ca8a04" />
+              <stop offset="100%" stop-color="#854d0e" />
+            </radialGradient>
+            <radialGradient id="lamp-green-grad" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#86efac" />
+              <stop offset="35%" stop-color="#22c55e" />
+              <stop offset="85%" stop-color="#15803d" />
+              <stop offset="100%" stop-color="#14532d" />
+            </radialGradient>
+            <radialGradient id="lamp-blue-grad" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#93c5fd" />
+              <stop offset="35%" stop-color="#3b82f6" />
+              <stop offset="85%" stop-color="#1d4ed8" />
+              <stop offset="100%" stop-color="#1e3a8a" />
+            </radialGradient>
+            <radialGradient id="bezel-grad" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#4b5563" />
+              <stop offset="60%" stop-color="#1f2937" />
+              <stop offset="100%" stop-color="#0f172a" />
+            </radialGradient>
+          </defs>
+
+          <!-- Layer Grid Latar Belakang -->
+          <g id="layer-grid"></g>
+          <!-- Layer Utama Elemen Diagram -->
+          <g id="layer-elements"></g>
+          <!-- Layer Seleksi & Handle Interaktif -->
+          <g id="layer-selection"></g>
+        </svg>
+      </div>
+
+      <!-- Petunjuk Singkat Mengambang -->
+      <div id="canvas-hint-bar" class="no-print absolute bottom-3 left-3 bg-white/90 backdrop-blur border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] text-slate-600 shadow-sm hidden sm:flex items-center gap-3">
+        <span><strong class="text-slate-800">Klik & Geser:</strong> Pindah posisi</span>
+        <span>•</span>
+        <span><strong class="text-emerald-700">Titik (+) Hijau:</strong> Tambah belokan di tengah pipa</span>
+        <span>•</span>
+        <span><strong class="text-slate-800">Del:</strong> Hapus</span>
+        <button id="btn-close-hint" title="Sembunyikan Petunjuk" class="ml-1 p-0.5 rounded hover:bg-slate-200/80 text-slate-400 hover:text-slate-700 transition">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </main>
+
+    <!-- PANEL KANAN: EDITOR PROPERTI -->
+    <aside id="right-sidebar" class="no-print w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col shrink-0 z-10 max-h-60 lg:max-h-none transition-all">
+      <div class="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-close-right" title="Sembunyikan Panel Properti Kanan" class="p-1 rounded-md hover:bg-slate-200/70 text-slate-500 transition">
+            <i data-lucide="panel-right-close" class="w-3.5 h-3.5"></i>
+          </button>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Properti & Edit</span>
+        </div>
+        <div id="selection-actions" class="hidden flex items-center gap-1">
+          <button id="btn-duplicate" title="Duplikat Komponen" class="p-1.5 rounded-lg hover:bg-blue-50 text-blue-600 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="btn-bring-front" title="Bawa ke Depan" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition">
+            <i data-lucide="bring-to-front" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="btn-delete" title="Hapus Elemen" class="p-1.5 rounded-lg hover:bg-red-50 text-red-600 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="properties-panel" class="p-3.5 overflow-y-auto flex-1 space-y-3.5 text-xs">
+        <!-- Diisi dinamis oleh JS -->
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- NOTIFIKASI TOAST -->
+  <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    Pesan
+  </div>
+
+  <!-- MODAL EDIT CEPAT LABEL / KETERANGAN (DOUBLE CLICK) -->
+  <div id="quick-edit-modal" class="no-print fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <span id="quick-edit-title" class="text-xs font-bold uppercase tracking-wider text-blue-700">Edit Label</span>
+        <button id="btn-close-quick-edit" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="quick-edit-body" class="space-y-2.5 text-xs"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="btn-cancel-quick-edit" class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-medium hover:bg-slate-50 transition">Batal</button>
+        <button id="btn-save-quick-edit" class="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE APLIKASI & RIWAYAT (UNDO / REDO)
+    // =========================================================================
+    const GRID_SIZE = 10;
+    const CANVAS_WIDTH = 1120;
+    const CANVAS_HEIGHT = 680;
+
+    let appState = {
+      elements: [],
+      selectedId: null,
+      selectedPanelItemId: null,
+      showGrid: true,
+      snapToGrid: true,
+      showHintBar: true,
+      showLeftPanel: true,
+      showRightPanel: true,
+      zoom: 1
+    };
+
+    let historyStack = [];
+    let historyIndex = -1;
+
+    // Referensi Layer SVG
+    const svgEl = document.getElementById("diagram-svg");
+    const gridLayer = document.getElementById("layer-grid");
+    const elementsLayer = document.getElementById("layer-elements");
+    const selectionLayer = document.getElementById("layer-selection");
+
+    function cloneElements(els) {
+      return JSON.parse(JSON.stringify(els));
+    }
+
+    function pushHistory() {
+      historyStack = historyStack.slice(0, historyIndex + 1);
+      historyStack.push(cloneElements(appState.elements));
+      if (historyStack.length > 50) {
+        historyStack.shift();
+      } else {
+        historyIndex++;
+      }
+      updateHistoryButtons();
+    }
+
+    function undo() {
+      if (historyIndex > 0) {
+        historyIndex--;
+        appState.elements = cloneElements(historyStack[historyIndex]);
+        appState.selectedId = null;
+        appState.selectedPanelItemId = null;
+        renderAll();
+        updateHistoryButtons();
+        showToast("Perubahan dibatalkan (Undo)");
+      }
+    }
+
+    function redo() {
+      if (historyIndex < historyStack.length - 1) {
+        historyIndex++;
+        appState.elements = cloneElements(historyStack[historyIndex]);
+        appState.selectedId = null;
+        appState.selectedPanelItemId = null;
+        renderAll();
+        updateHistoryButtons();
+        showToast("Perubahan diulangi (Redo)");
+      }
+    }
+
+    function updateHistoryButtons() {
+      const btnUndo = document.getElementById("btn-undo");
+      const btnRedo = document.getElementById("btn-redo");
+      if (btnUndo) btnUndo.disabled = historyIndex <= 0;
+      if (btnRedo) btnRedo.disabled = historyIndex >= historyStack.length - 1;
+    }
+
+    // =========================================================================
+    // UTILITAS HELPER
+    // =========================================================================
+    function generateId(prefix = "el") {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function snapVal(val) {
+      return appState.snapToGrid ? Math.round(val / GRID_SIZE) * GRID_SIZE : Math.round(val);
+    }
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.style.opacity = "1";
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.style.opacity = "0";
+      }, 2200);
+    }
+
+    function buildWirePathD(pts, radius = 0) {
+      if (!pts || pts.length === 0) return "";
+      if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+      if (pts.length === 2 || !radius || radius <= 0) {
+        return pts.map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+      }
+      let d = `M ${pts[0].x} ${pts[0].y}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const prev = pts[i - 1];
+        const curr = pts[i];
+        const next = pts[i + 1];
+        const dx1 = prev.x - curr.x;
+        const dy1 = prev.y - curr.y;
+        const len1 = Math.hypot(dx1, dy1);
+        const dx2 = next.x - curr.x;
+        const dy2 = next.y - curr.y;
+        const len2 = Math.hypot(dx2, dy2);
+        const r = Math.min(radius, len1 / 2, len2 / 2);
+        if (r > 0.5 && len1 > 0 && len2 > 0) {
+          const sx = curr.x + (dx1 / len1) * r;
+          const sy = curr.y + (dy1 / len1) * r;
+          const ex = curr.x + (dx2 / len2) * r;
+          const ey = curr.y + (dy2 / len2) * r;
+          d += ` L ${sx.toFixed(2)} ${sy.toFixed(2)} Q ${curr.x} ${curr.y} ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+        } else {
+          d += ` L ${curr.x} ${curr.y}`;
+        }
+      }
+      const last = pts[pts.length - 1];
+      d += ` L ${last.x} ${last.y}`;
+      return d;
+    }
+
+    function insertBendAtLongestSegment(pts) {
+      if (!pts || pts.length < 2) return pts;
+      let maxIdx = 0;
+      let maxLen = -1;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+        if (len > maxLen) {
+          maxLen = len;
+          maxIdx = i;
+        }
+      }
+      const p1 = pts[maxIdx];
+      const p2 = pts[maxIdx + 1];
+      const mid = {
+        x: Math.round((p1.x + p2.x) / 2),
+        y: Math.round((p1.y + p2.y) / 2)
+      };
+      const updated = [...pts];
+      updated.splice(maxIdx + 1, 0, mid);
+      return updated;
+    }
+
+    function getElementCenter(el) {
+      switch (el.type) {
+        case "panelBox":
+        case "mcbBox":
+        case "pushButtonBox":
+        case "smartSwitch":
+        case "singleSwitch":
+        case "socket":
+        case "limitSwitch":
+        case "conduitPipe":
+        case "panelPilotLamp":
+        case "emergencyBtn":
+        case "selectorSwitchStandalone":
+        case "voltMeter":
+        case "ampereMeter":
+        case "freqMeter":
+        case "wattMeter":
+          return { x: el.x + (el.width || 40) / 2, y: el.y + (el.height || 40) / 2 };
+        case "lamp":
+        case "selcon":
+          return { x: el.x, y: el.y };
+        case "wire": {
+          const pts = el.points || [{ x: 0, y: 0 }];
+          const sx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+          const sy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+          return { x: sx, y: sy };
+        }
+        case "dimV":
+        case "dimH":
+        case "wallDivider":
+        case "floorLine":
+        case "guideLine":
+          return { x: (el.x1 + el.x2) / 2, y: (el.y1 + el.y2) / 2 };
+        default:
+          return { x: el.x || 100, y: el.y || 100 };
+      }
+    }
+
+    function getPanelFillGradient(color) {
+      switch (color) {
+        case "red": return "url(#lamp-red-grad)";
+        case "yellow": return "url(#lamp-yellow-grad)";
+        case "green": return "url(#lamp-green-grad)";
+        case "blue": return "url(#lamp-blue-grad)";
+        default: return color || "url(#lamp-green-grad)";
+      }
+    }
+
+    function createDefaultPanelItems() {
+      return [
+        { id: "pi_r", kind: "pilot", x: 52, y: 66, r: 13, color: "red", label: "R", subLabel: "", badge: "" },
+        { id: "pi_s", kind: "pilot", x: 112, y: 66, r: 13, color: "yellow", label: "S", subLabel: "", badge: "" },
+        { id: "pi_t", kind: "pilot", x: 172, y: 66, r: 13, color: "green", label: "T", subLabel: "", badge: "" },
+
+        { id: "pi_h1", kind: "pilot", x: 52, y: 128, r: 13, color: "green", label: "H1", subLabel: "(KANAN / FORWARD)", badge: "" },
+        { id: "pi_h2", kind: "pilot", x: 112, y: 128, r: 13, color: "yellow", label: "H2", subLabel: "(OL / ES)", badge: "" },
+        { id: "pi_h3", kind: "pilot", x: 172, y: 128, r: 13, color: "red", label: "H3", subLabel: "(REVERSE)", badge: "" },
+
+        { id: "pi_lock", kind: "doorLock", x: 20, y: 215, width: 14, height: 54, label: "KUNCI" },
+        { id: "pi_emg", kind: "emergency", x: 112, y: 196, r: 13, color: "red", badge: "EMG", label: "S-42", subLabel: "(TOMBOL EMERGENCY)" },
+        { id: "pi_sel", kind: "selector", x: 112, y: 266, size: 32, label: "S-40", subLabel: "(MANUAL - AUTO)" },
+
+        { id: "pi_s41", kind: "pushBtn", x: 52, y: 342, r: 13, color: "blue", badge: "KT", label: "S-41", subLabel: "(START KANAN)" },
+        { id: "pi_s43", kind: "pushBtn", x: 112, y: 342, r: 13, color: "green", badge: "KI", label: "S-43", subLabel: "(START KIRI)" },
+        { id: "pi_s44", kind: "pushBtn", x: 172, y: 342, r: 13, color: "red", badge: "AUTO", label: "S-44", subLabel: "(START AUTO)" }
+      ];
+    }
+
+    // =========================================================================
+    // TEMPLATE DEFAULT (SESUAI GAMBAR REFERENSI)
+    // =========================================================================
+    function createReferenceTemplate() {
+      return [
+        { id: "lbl_papan1", type: "textNote", x: 190, y: 50, text: "Papan 1", fontSize: 15, bold: false, color: "#111827" },
+        { id: "lbl_papan2", type: "textNote", x: 450, y: 50, text: "Papan 2", fontSize: 15, bold: false, color: "#111827" },
+
+        { id: "wall_1", type: "wallDivider", x1: 380, y1: 30, x2: 380, y2: 530, strokeWidth: 4, color: "#000000" },
+        { id: "floor_1", type: "floorLine", x1: 35, y1: 570, x2: 465, y2: 570, label: "Lantai", strokeWidth: 3, color: "#000000" },
+
+        {
+          id: "panel_1",
+          type: "panelBox",
+          x: 55,
+          y: 100,
+          width: 224,
+          height: 365,
+          borderColor: "#1f2937",
+          fillColor: "#9ca3af",
+          headerTitle: "INDIKATOR PILOT LAMP R - S - T",
+          items: createDefaultPanelItems()
+        },
+
+        {
+          id: "conduit_1",
+          type: "conduitPipe",
+          x: 134,
+          y: 465,
+          width: 8,
+          height: 115,
+          fillColor: "#4a77b5",
+          borderColor: "#1e293b",
+          label: ""
+        },
+
+        { id: "mcb_1", type: "mcbBox", x: 300, y: 155, width: 28, height: 48, label: "MCB", fillColor: "#4a77b5", borderColor: "#1e293b" },
+
+        { id: "selcon_1", type: "selcon", x: 465, y: 90, radius: 10, label: "selcon", fillColor: "#4a77b5" },
+        { id: "lamp_tamu", type: "lamp", x: 465, y: 245, radius: 18, label: "R Tamu", fillColor: "#ffff00" },
+        { id: "lamp_teras", type: "lamp", x: 590, y: 245, radius: 18, label: "R teras", fillColor: "#ffff00" },
+        { id: "lamp_dapur", type: "lamp", x: 900, y: 295, radius: 18, label: "DAPUR", fillColor: "#ffff00" },
+
+        { id: "smart_1", type: "smartSwitch", x: 785, y: 345, width: 42, height: 46, label: "Smart", fillColor: "#4a77b5" },
+        { id: "kk_1", type: "socket", x: 985, y: 345, width: 42, height: 46, label: "KK" },
+
+        {
+          id: "wire_panel_mcb",
+          type: "wire",
+          points: [{ x: 152, y: 465 }, { x: 152, y: 505 }, { x: 314, y: 505 }, { x: 314, y: 203 }],
+          strokeWidth: 2.5,
+          cornerRadius: 0,
+          color: "#000000"
+        },
+        {
+          id: "wire_main_top",
+          type: "wire",
+          points: [{ x: 314, y: 155 }, { x: 314, y: 135 }, { x: 655, y: 135 }, { x: 710, y: 180 }, { x: 1006, y: 180 }, { x: 1006, y: 345 }],
+          strokeWidth: 2.5,
+          cornerRadius: 0,
+          color: "#000000"
+        },
+        { id: "wire_selcon", type: "wire", points: [{ x: 465, y: 100 }, { x: 465, y: 227 }], strokeWidth: 2.5, cornerRadius: 0, color: "#000000" },
+        { id: "wire_teras", type: "wire", points: [{ x: 590, y: 135 }, { x: 590, y: 227 }], strokeWidth: 2.5, cornerRadius: 0, color: "#000000" },
+        { id: "wire_smart", type: "wire", points: [{ x: 806, y: 180 }, { x: 806, y: 345 }], strokeWidth: 2.5, cornerRadius: 0, color: "#000000" },
+        { id: "wire_dapur", type: "wire", points: [{ x: 900, y: 180 }, { x: 900, y: 277 }], strokeWidth: 2.5, cornerRadius: 0, color: "#000000" },
+
+        { id: "guide_red_1", type: "guideLine", x1: 655, y1: 135, x2: 655, y2: 295, color: "#c53030", dashed: true, arrowEnd: false },
+        { id: "guide_red_2", type: "guideLine", x1: 710, y1: 140, x2: 710, y2: 295, color: "#c53030", dashed: true, arrowEnd: false },
+        { id: "guide_green_1", type: "guideLine", x1: 655, y1: 135, x2: 1060, y2: 135, color: "#2f855a", dashed: true, arrowEnd: true },
+        { id: "guide_green_2", type: "guideLine", x1: 1006, y1: 180, x2: 1060, y2: 180, color: "#2f855a", dashed: true, arrowEnd: true },
+
+        { id: "dim_120", type: "dimV", x1: 75, y1: 465, x2: 75, y2: 570, value: "120", color: "red", textSide: "right", showTicks: false, tickSize: 10 },
+        { id: "dim_10_bawah", type: "dimV", x1: 170, y1: 465, x2: 170, y2: 505, value: "10", color: "red", textSide: "right", showTicks: false, tickSize: 10 },
+        { id: "dim_175", type: "dimV", x1: 292, y1: 203, x2: 292, y2: 570, value: "175", color: "red", textSide: "left", showTicks: false, tickSize: 10 },
+        { id: "dim_10_mcb", type: "dimV", x1: 292, y1: 135, x2: 292, y2: 155, value: "10", color: "blue", textSide: "left", showTicks: true, tickSize: 18 },
+        { id: "dim_10_selcon", type: "dimV", x1: 445, y1: 90, x2: 445, y2: 135, value: "10", color: "blue", textSide: "left", showTicks: true, tickSize: 16 },
+        { id: "dim_60", type: "dimV", x1: 838, y1: 180, x2: 838, y2: 345, value: "60", color: "red", textSide: "right", showTicks: false, tickSize: 10 },
+        { id: "dim_30_dapur", type: "dimV", x1: 924, y1: 180, x2: 924, y2: 277, value: "30", color: "red", textSide: "right", showTicks: false, tickSize: 10 },
+        { id: "dim_15_kanan", type: "dimV", x1: 1066, y1: 135, x2: 1066, y2: 180, value: "15", color: "blue", textSide: "right", showTicks: false, tickSize: 10 },
+
+        { id: "dim_30_panel", type: "dimH", x1: 279, y1: 255, x2: 314, y2: 255, value: "30", color: "blue", showTicks: false, tickSize: 12 },
+        { id: "dim_20_mcb", type: "dimH", x1: 314, y1: 255, x2: 380, y2: 255, value: "20", color: "blue", showTicks: false, tickSize: 12 },
+        { id: "dim_20_tamu", type: "dimH", x1: 380, y1: 215, x2: 465, y2: 215, value: "20", color: "blue", showTicks: false, tickSize: 12 },
+        { id: "dim_30_teras", type: "dimH", x1: 465, y1: 215, x2: 590, y2: 215, value: "30", color: "blue", showTicks: false, tickSize: 12 },
+        { id: "dim_20_batas", type: "dimH", x1: 590, y1: 215, x2: 655, y2: 215, value: "20", color: "blue", showTicks: false, tickSize: 12 },
+        { id: "dim_20_offset", type: "dimH", x1: 655, y1: 230, x2: 710, y2: 230, value: "20", color: "blue", showTicks: false, tickSize: 12 },
+        { id: "dim_20_smart", type: "dimH", x1: 710, y1: 245, x2: 806, y2: 245, value: "20", color: "blue", showTicks: false, tickSize: 12 },
+        { id: "dim_20_dapur", type: "dimH", x1: 806, y1: 245, x2: 900, y2: 245, value: "20", color: "blue", showTicks: false, tickSize: 12 },
+        { id: "dim_20_kk", type: "dimH", x1: 900, y1: 245, x2: 1006, y2: 245, value: "20", color: "blue", showTicks: false, tickSize: 12 },
+
+        {
+          id: "notes_main",
+          type: "notesBox",
+          x: 520,
+          y: 465,
+          title: "Keterangan",
+          fontSize: 13,
+          color: "#111827",
+          items: [
+            "Lampu teras berada diplafon 30 cm mendatar dari dinding",
+            "Semua jarak di ukur dari AS kecuali panel dan box MCB",
+            "Pada stop di tambahkan ground",
+            "Saklar wifi diseting didepan yuri dan menggunakan wifi tempat lomba",
+            "Panel pada pintu sudah terlubangi semua",
+            "Pada nampan kanal duct dan rel omega juga sudah terpasang",
+            "Pemasangan kabel tidak menggunakan sekun/sepatu kabel",
+            "Pemasangan instalasi mengacu pada PUIL 2000"
+          ]
+        }
+      ];
+    }
+
+    // =========================================================================
+    // RENDER GRID & ELEMEN SVG
+    // =========================================================================
+    function renderGrid() {
+      gridLayer.innerHTML = "";
+      if (!appState.showGrid) return;
+
+      for (let x = 0; x <= CANVAS_WIDTH; x += 20) {
+        const isMajor = x % 100 === 0;
+        gridLayer.appendChild(createSvgEl("line", {
+          x1: x, y1: 0, x2: x, y2: CANVAS_HEIGHT,
+          stroke: isMajor ? "#e2e8f0" : "#f1f5f9",
+          "stroke-width": isMajor ? "1" : "0.75"
+        }));
+      }
+      for (let y = 0; y <= CANVAS_HEIGHT; y += 20) {
+        const isMajor = y % 100 === 0;
+        gridLayer.appendChild(createSvgEl("line", {
+          x1: 0, y1: y, x2: CANVAS_WIDTH, y2: y,
+          stroke: isMajor ? "#e2e8f0" : "#f1f5f9",
+          "stroke-width": isMajor ? "1" : "0.75"
+        }));
+      }
+    }
+
+    function renderAll() {
+      renderGrid();
+      elementsLayer.innerHTML = "";
+      selectionLayer.innerHTML = "";
+
+      for (const el of appState.elements) {
+        renderElement(el);
+      }
+
+      renderSelectionHandles();
+      renderPropertiesPanel();
+      updateToolbarButtons();
+    }
+
+    function renderElement(el) {
+      const g = createSvgEl("g", {
+        "data-id": el.id,
+        class: "element-group cursor-move"
+      });
+
+      const rot = Number(el.rotation) || 0;
+      if (rot !== 0) {
+        const c = getElementCenter(el);
+        g.setAttribute("transform", `rotate(${rot} ${c.x} ${c.y})`);
+      }
+
+      switch (el.type) {
+        case "wallDivider": {
+          g.appendChild(createSvgEl("line", {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: "transparent", "stroke-width": 16
+          }));
+          g.appendChild(createSvgEl("line", {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: el.color || "#000000",
+            "stroke-width": el.strokeWidth || 4,
+            "stroke-linecap": "square"
+          }));
+          break;
+        }
+
+        case "floorLine": {
+          g.appendChild(createSvgEl("line", {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: "transparent", "stroke-width": 16
+          }));
+          g.appendChild(createSvgEl("line", {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: el.color || "#000000",
+            "stroke-width": el.strokeWidth || 3,
+            "stroke-linecap": "round"
+          }));
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: (el.x1 + el.x2) / 2,
+              y: el.y1 - 6,
+              "text-anchor": "middle",
+              "font-size": "13",
+              "font-weight": "500",
+              fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          break;
+        }
+
+        case "panelBox": {
+          const w = el.width || 224;
+          const h = el.height || 365;
+          const doorBg = el.fillColor || "#9ca3af";
+          const isLightDoor = doorBg.toLowerCase() === "#ffffff" || doorBg.toLowerCase() === "#f8fafc" || doorBg.toLowerCase() === "#f1f5f9";
+
+          g.appendChild(createSvgEl("rect", {
+            x: el.x, y: el.y, width: w, height: h,
+            fill: doorBg,
+            stroke: el.borderColor || "#1f2937",
+            "stroke-width": "3.5",
+            rx: "2"
+          }));
+          g.appendChild(createSvgEl("rect", {
+            x: el.x + 3.5, y: el.y + 3.5, width: Math.max(0, w - 7), height: Math.max(0, h - 7),
+            fill: "none",
+            stroke: isLightDoor ? "#94a3b8" : "#cbd5e1",
+            "stroke-width": "1"
+          }));
+
+          if (el.headerTitle) {
+            const hTxt = createSvgEl("text", {
+              x: el.x + w / 2,
+              y: el.y + 24,
+              "text-anchor": "middle",
+              "font-size": "11.5",
+              "font-weight": "700",
+              "letter-spacing": "0.3",
+              fill: "#0f172a"
+            });
+            hTxt.textContent = el.headerTitle;
+            g.appendChild(hTxt);
+          }
+
+          (el.items || []).forEach((item) => {
+            const ig = createSvgEl("g", {
+              "data-panel-item-id": item.id,
+              "data-parent-panel-id": el.id,
+              class: "panel-item-group cursor-grab"
+            });
+
+            const cx = el.x + item.x;
+            const cy = el.y + item.y;
+            const isSubSelected = appState.selectedId === el.id && appState.selectedPanelItemId === item.id;
+
+            if (item.kind === "doorLock") {
+              const lw = item.width || 14;
+              const lh = item.height || 54;
+              ig.appendChild(createSvgEl("rect", {
+                x: cx - lw / 2, y: cy - lh / 2, width: lw, height: lh,
+                rx: 2, fill: "#94a3b8", stroke: "#1e293b", "stroke-width": 1.3
+              }));
+              ig.appendChild(createSvgEl("rect", {
+                x: cx - lw / 2 + 2.5, y: cy - lh / 2 + 3, width: lw - 5, height: lh - 6,
+                rx: 1, fill: "none", stroke: "#475569", "stroke-width": 0.8
+              }));
+              ig.appendChild(createSvgEl("rect", {
+                x: cx - 2.2, y: cy - lh / 2 + 7, width: 4.4, height: lh * 0.42,
+                rx: 1, fill: "#64748b", stroke: "#1e293b", "stroke-width": 0.9
+              }));
+              ig.appendChild(createSvgEl("circle", {
+                cx: cx, cy: cy + lh * 0.24, r: 4.2,
+                fill: "#cbd5e1", stroke: "#1e293b", "stroke-width": 1
+              }));
+              ig.appendChild(createSvgEl("line", {
+                x1: cx, y1: cy + lh * 0.24 - 2.5, x2: cx, y2: cy + lh * 0.24 + 2.5,
+                stroke: "#0f172a", "stroke-width": 1.3
+              }));
+            } else if (item.kind === "selector") {
+              const sz = item.size || 32;
+              ig.appendChild(createSvgEl("rect", {
+                x: cx - sz / 2, y: cy - sz / 2, width: sz, height: sz,
+                rx: 3, fill: "#cbd5e1", stroke: "#1e293b", "stroke-width": 1.4
+              }));
+              const tI = createSvgEl("text", { x: cx - sz * 0.32, y: cy - sz * 0.24, "text-anchor": "middle", "font-size": "6.5", "font-weight": "700", fill: "#0f172a" });
+              tI.textContent = "I";
+              ig.appendChild(tI);
+              const tO = createSvgEl("text", { x: cx - sz * 0.04, y: cy - sz * 0.24, "text-anchor": "middle", "font-size": "6.5", "font-weight": "700", fill: "#0f172a" });
+              tO.textContent = "O";
+              ig.appendChild(tO);
+              const tAuto = createSvgEl("text", { x: cx + sz * 0.27, y: cy - sz * 0.24, "text-anchor": "middle", "font-size": "5.2", "font-weight": "700", fill: "#0f172a" });
+              tAuto.textContent = "AUTO";
+              ig.appendChild(tAuto);
+
+              ig.appendChild(createSvgEl("circle", {
+                cx: cx, cy: cy + 3, r: sz * 0.34,
+                fill: "#334155", stroke: "#0f172a", "stroke-width": 1.2
+              }));
+              ig.appendChild(createSvgEl("rect", {
+                x: cx - 2.3, y: cy - sz * 0.28 + 3, width: 4.6, height: sz * 0.56,
+                rx: 1.5, fill: "#1e293b", stroke: "#94a3b8", "stroke-width": 0.7
+              }));
+              ig.appendChild(createSvgEl("line", {
+                x1: cx, y1: cy - sz * 0.25 + 3, x2: cx, y2: cy - 1,
+                stroke: "#f8fafc", "stroke-width": 1.2
+              }));
+            } else if (item.kind === "meter") {
+              const sz = item.size || 38;
+              ig.appendChild(createSvgEl("rect", {
+                x: cx - sz / 2, y: cy - sz / 2, width: sz, height: sz,
+                rx: 4, fill: "#1e293b", stroke: "#0f172a", "stroke-width": 1.5
+              }));
+              ig.appendChild(createSvgEl("rect", {
+                x: cx - sz / 2 + 3, y: cy - sz / 2 + 3, width: sz - 6, height: sz - 6,
+                rx: 2, fill: "#ffffff", stroke: "#475569", "stroke-width": 0.8
+              }));
+              ig.appendChild(createSvgEl("path", {
+                d: `M ${cx - sz * 0.28} ${cy + 2} A ${sz * 0.28} ${sz * 0.28} 0 0 1 ${cx + sz * 0.28} ${cy + 2}`,
+                fill: "none", stroke: "#64748b", "stroke-width": 1
+              }));
+              ig.appendChild(createSvgEl("line", {
+                x1: cx, y1: cy + 5, x2: cx + sz * 0.18, y2: cy - sz * 0.16,
+                stroke: "#dc2626", "stroke-width": 1.3, "stroke-linecap": "round"
+              }));
+              const unitTxt = createSvgEl("text", {
+                x: cx, y: cy + sz * 0.34,
+                "text-anchor": "middle", "font-size": "9.5", "font-weight": "800", fill: "#0f172a"
+              });
+              unitTxt.textContent = item.unit || "V";
+              ig.appendChild(unitTxt);
+            } else {
+              const r = item.r || 13;
+              if (item.badge) {
+                const bw = Math.max(24, item.badge.length * 6.2 + 8);
+                ig.appendChild(createSvgEl("rect", {
+                  x: cx - bw / 2, y: cy - r - 17, width: bw, height: 12,
+                  rx: 2, fill: "#e2e8f0", stroke: "#334155", "stroke-width": 1
+                }));
+                const bTxt = createSvgEl("text", {
+                  x: cx, y: cy - r - 8.5,
+                  "text-anchor": "middle", "font-size": "7.5", "font-weight": "700", fill: "#0f172a"
+                });
+                bTxt.textContent = item.badge;
+                ig.appendChild(bTxt);
+              }
+
+              ig.appendChild(createSvgEl("circle", {
+                cx: cx, cy: cy, r: r + 3.2,
+                fill: "url(#bezel-grad)", stroke: "#0f172a", "stroke-width": 1.1
+              }));
+              ig.appendChild(createSvgEl("circle", {
+                cx: cx, cy: cy, r: r,
+                fill: getPanelFillGradient(item.color),
+                stroke: "#1e293b", "stroke-width": 0.9
+              }));
+              ig.appendChild(createSvgEl("ellipse", {
+                cx: cx - r * 0.28, cy: cy - r * 0.32, rx: r * 0.34, ry: r * 0.2,
+                fill: "rgba(255,255,255,0.55)"
+              }));
+            }
+
+            const baseOffset = item.kind === "doorLock"
+              ? (item.height || 54) / 2 + 12
+              : item.kind === "selector"
+              ? (item.size || 32) / 2 + 12
+              : item.kind === "meter"
+              ? (item.size || 38) / 2 + 12
+              : (item.r || 13) + 15;
+
+            if (item.label) {
+              const lbl = createSvgEl("text", {
+                x: cx, y: cy + baseOffset,
+                "text-anchor": "middle", "font-size": "10.5", "font-weight": "700", fill: "#0f172a"
+              });
+              lbl.textContent = item.label;
+              ig.appendChild(lbl);
+            }
+
+            if (item.subLabel) {
+              const sub = createSvgEl("text", {
+                x: cx, y: cy + baseOffset + 10.5,
+                "text-anchor": "middle", "font-size": "7.8", "font-weight": "600", fill: "#1e293b"
+              });
+              sub.textContent = item.subLabel;
+              ig.appendChild(sub);
+            }
+
+            if (isSubSelected) {
+              ig.appendChild(createSvgEl("circle", {
+                cx: cx, cy: cy, r: 24,
+                fill: "rgba(37, 99, 235, 0.08)",
+                stroke: "#2563eb", "stroke-width": 1.5, "stroke-dasharray": "3 2"
+              }));
+            }
+
+            g.appendChild(ig);
+          });
+          break;
+        }
+
+        case "panelPilotLamp":
+        case "emergencyBtn": {
+          const w = el.width || 36;
+          const h = el.height || 36;
+          const r = Math.min(w, h) / 2 - 3;
+          const cx = el.x + w / 2;
+          const cy = el.y + h / 2;
+
+          if (el.badge) {
+            const bw = Math.max(26, el.badge.length * 6.5 + 8);
+            g.appendChild(createSvgEl("rect", {
+              x: cx - bw / 2, y: el.y - 16, width: bw, height: 13,
+              rx: 2, fill: "#e2e8f0", stroke: "#334155", "stroke-width": 1.1
+            }));
+            const bTxt = createSvgEl("text", {
+              x: cx, y: el.y - 7, "text-anchor": "middle", "font-size": "8", "font-weight": "700", fill: "#0f172a"
+            });
+            bTxt.textContent = el.badge;
+            g.appendChild(bTxt);
+          }
+
+          g.appendChild(createSvgEl("circle", {
+            cx, cy, r: r + 3,
+            fill: "url(#bezel-grad)", stroke: "#0f172a", "stroke-width": 1.2
+          }));
+          g.appendChild(createSvgEl("circle", {
+            cx, cy, r,
+            fill: getPanelFillGradient(el.color || (el.type === "emergencyBtn" ? "red" : "green")),
+            stroke: "#1e293b", "stroke-width": 1
+          }));
+          g.appendChild(createSvgEl("ellipse", {
+            cx: cx - r * 0.28, cy: cy - r * 0.3, rx: r * 0.35, ry: r * 0.2,
+            fill: "rgba(255,255,255,0.55)"
+          }));
+          if (el.label) {
+            const lbl = createSvgEl("text", {
+              x: cx, y: el.y + h + 14, "text-anchor": "middle", "font-size": "12", "font-weight": "700", fill: "#0f172a"
+            });
+            lbl.textContent = el.label;
+            g.appendChild(lbl);
+          }
+          break;
+        }
+
+        case "selectorSwitchStandalone": {
+          const w = el.width || 42;
+          const h = el.height || 42;
+          const cx = el.x + w / 2;
+          const cy = el.y + h / 2;
+          g.appendChild(createSvgEl("rect", {
+            x: el.x, y: el.y, width: w, height: h, rx: 4,
+            fill: "#cbd5e1", stroke: "#1e293b", "stroke-width": 1.8
+          }));
+          const tI = createSvgEl("text", { x: el.x + 8, y: el.y + 10, "text-anchor": "middle", "font-size": "7.5", "font-weight": "700", fill: "#0f172a" });
+          tI.textContent = "I";
+          g.appendChild(tI);
+          const tO = createSvgEl("text", { x: cx, y: el.y + 10, "text-anchor": "middle", "font-size": "7.5", "font-weight": "700", fill: "#0f172a" });
+          tO.textContent = "O";
+          g.appendChild(tO);
+          const tA = createSvgEl("text", { x: el.x + w - 10, y: el.y + 10, "text-anchor": "middle", "font-size": "6", "font-weight": "700", fill: "#0f172a" });
+          tA.textContent = "AUTO";
+          g.appendChild(tA);
+
+          g.appendChild(createSvgEl("circle", {
+            cx, cy: cy + 4, r: w * 0.32,
+            fill: "#334155", stroke: "#0f172a", "stroke-width": 1.3
+          }));
+          g.appendChild(createSvgEl("rect", {
+            x: cx - 3, y: cy - w * 0.24 + 4, width: 6, height: w * 0.48, rx: 2,
+            fill: "#1e293b", stroke: "#94a3b8", "stroke-width": 0.8
+          }));
+          g.appendChild(createSvgEl("line", {
+            x1: cx, y1: cy - w * 0.21 + 4, x2: cx, y2: cy + 2,
+            stroke: "#ffffff", "stroke-width": 1.4
+          }));
+          if (el.label) {
+            const lbl = createSvgEl("text", {
+              x: cx, y: el.y + h + 14, "text-anchor": "middle", "font-size": "12", "font-weight": "700", fill: "#0f172a"
+            });
+            lbl.textContent = el.label;
+            g.appendChild(lbl);
+          }
+          break;
+        }
+
+        case "voltMeter":
+        case "ampereMeter":
+        case "freqMeter":
+        case "wattMeter": {
+          const w = el.width || 48;
+          const h = el.height || 48;
+          const cx = el.x + w / 2;
+          const cy = el.y + h / 2;
+          const defaultUnit = el.type === "voltMeter" ? "V"
+            : el.type === "ampereMeter" ? "A"
+            : el.type === "freqMeter" ? "Hz"
+            : "W";
+          const unit = el.unit || defaultUnit;
+
+          g.appendChild(createSvgEl("rect", {
+            x: el.x, y: el.y, width: w, height: h, rx: 5,
+            fill: "#1e293b", stroke: "#0f172a", "stroke-width": 1.8
+          }));
+          g.appendChild(createSvgEl("rect", {
+            x: el.x + 4, y: el.y + 4, width: w - 8, height: h - 8, rx: 3,
+            fill: "#ffffff", stroke: "#475569", "stroke-width": 1
+          }));
+          g.appendChild(createSvgEl("path", {
+            d: `M ${el.x + 10} ${cy + 2} A ${w * 0.3} ${w * 0.3} 0 0 1 ${el.x + w - 10} ${cy + 2}`,
+            fill: "none", stroke: "#64748b", "stroke-width": 1.2
+          }));
+          g.appendChild(createSvgEl("line", {
+            x1: cx, y1: cy + 6, x2: cx + w * 0.2, y2: el.y + 11,
+            stroke: "#dc2626", "stroke-width": 1.6, "stroke-linecap": "round"
+          }));
+          g.appendChild(createSvgEl("circle", {
+            cx, cy: cy + 6, r: 2.2, fill: "#0f172a"
+          }));
+          const unitTxt = createSvgEl("text", {
+            x: cx, y: el.y + h - 8, "text-anchor": "middle", "font-size": "12", "font-weight": "800", fill: "#0f172a"
+          });
+          unitTxt.textContent = unit;
+          g.appendChild(unitTxt);
+
+          if (el.label) {
+            const lbl = createSvgEl("text", {
+              x: cx, y: el.y + h + 15, "text-anchor": "middle", "font-size": "12", "font-weight": "600", fill: "#111827"
+            });
+            lbl.textContent = el.label;
+            g.appendChild(lbl);
+          }
+          break;
+        }
+
+        case "conduitPipe": {
+          g.appendChild(createSvgEl("rect", {
+            x: el.x, y: el.y, width: el.width, height: el.height,
+            fill: el.fillColor || "#4a77b5",
+            stroke: el.borderColor || "#1e293b",
+            "stroke-width": "1.5"
+          }));
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: el.x + el.width + 8,
+              y: el.y + el.height / 2 + 4,
+              "font-size": "12",
+              fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          break;
+        }
+
+        case "mcbBox": {
+          g.appendChild(createSvgEl("rect", {
+            x: el.x, y: el.y, width: el.width, height: el.height,
+            fill: el.fillColor || "#4a77b5",
+            stroke: el.borderColor || "#1e293b",
+            "stroke-width": "1.6",
+            rx: "1"
+          }));
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: el.x + el.width + 10,
+              y: el.y + el.height / 2 + 5,
+              "font-size": "14",
+              "font-weight": "500",
+              fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          break;
+        }
+
+        case "pushButtonBox": {
+          const w = el.width || 44;
+          const h = el.height || 44;
+          const count = el.buttonCount || 1;
+          g.appendChild(createSvgEl("rect", {
+            x: el.x, y: el.y, width: w, height: h,
+            fill: el.fillColor || "#f8fafc",
+            stroke: el.borderColor || "#1e293b",
+            "stroke-width": "2",
+            rx: "4"
+          }));
+          g.appendChild(createSvgEl("rect", {
+            x: el.x + 3, y: el.y + 3, width: Math.max(4, w - 6), height: Math.max(4, h - 6),
+            fill: "none", stroke: "#94a3b8", "stroke-width": "0.8", rx: "2"
+          }));
+          if (count === 2) {
+            const r = Math.min(w * 0.24, h * 0.17, 9);
+            const cx = el.x + w / 2;
+            const cy1 = el.y + h * 0.32;
+            const cy2 = el.y + h * 0.68;
+            g.appendChild(createSvgEl("circle", { cx, cy: cy1, r: r + 2, fill: "#1e293b" }));
+            g.appendChild(createSvgEl("circle", { cx, cy: cy1, r, fill: el.buttonColor || "#22c55e", stroke: "#0f172a", "stroke-width": "0.8" }));
+            g.appendChild(createSvgEl("circle", { cx, cy: cy2, r: r + 2, fill: "#1e293b" }));
+            g.appendChild(createSvgEl("circle", { cx, cy: cy2, r, fill: el.buttonColor2 || "#ef4444", stroke: "#0f172a", "stroke-width": "0.8" }));
+          } else {
+            const r = Math.min(w, h) * 0.24;
+            const cx = el.x + w / 2;
+            const cy = el.y + h / 2;
+            g.appendChild(createSvgEl("circle", { cx, cy, r: r + 2.5, fill: "#1e293b" }));
+            g.appendChild(createSvgEl("circle", {
+              cx, cy, r,
+              fill: el.buttonColor || "#ef4444",
+              stroke: "#0f172a", "stroke-width": "0.9"
+            }));
+            g.appendChild(createSvgEl("circle", {
+              cx: cx - r * 0.28, cy: cy - r * 0.28, r: r * 0.25,
+              fill: "rgba(255,255,255,0.55)"
+            }));
+          }
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: el.x + w / 2,
+              y: el.y + h + 17,
+              "text-anchor": "middle",
+              "font-size": "13",
+              "font-weight": "600",
+              fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          break;
+        }
+
+        case "lamp": {
+          const r = el.radius || 18;
+          const d = r * Math.SQRT1_2;
+          g.appendChild(createSvgEl("circle", {
+            cx: el.x, cy: el.y, r: r,
+            fill: el.fillColor || "#ffff00",
+            stroke: "#000000",
+            "stroke-width": "2"
+          }));
+          g.appendChild(createSvgEl("line", {
+            x1: el.x - d, y1: el.y - d, x2: el.x + d, y2: el.y + d,
+            stroke: "#000000", "stroke-width": "2"
+          }));
+          g.appendChild(createSvgEl("line", {
+            x1: el.x - d, y1: el.y + d, x2: el.x + d, y2: el.y - d,
+            stroke: "#000000", "stroke-width": "2"
+          }));
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: el.x,
+              y: el.y + r + 20,
+              "text-anchor": "middle",
+              "font-size": "14",
+              "font-weight": "500",
+              fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          break;
+        }
+
+        case "selcon": {
+          const r = el.radius || 10;
+          g.appendChild(createSvgEl("ellipse", {
+            cx: el.x, cy: el.y, rx: r + 2, ry: r - 1,
+            fill: el.fillColor || "#4a77b5",
+            stroke: "#1e293b",
+            "stroke-width": "1.6"
+          }));
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: el.x + r + 10,
+              y: el.y + 4,
+              "font-size": "13",
+              fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          break;
+        }
+
+        case "smartSwitch": {
+          g.appendChild(createSvgEl("rect", {
+            x: el.x, y: el.y, width: el.width, height: el.height,
+            fill: el.fillColor || "#4a77b5",
+            stroke: "#1e293b",
+            "stroke-width": "1.8",
+            rx: "3"
+          }));
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: el.x + el.width / 2,
+              y: el.y + el.height + 18,
+              "text-anchor": "middle",
+              "font-size": "14",
+              fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          break;
+        }
+
+        case "singleSwitch": {
+          const cx = el.x + el.width / 2;
+          const cy = el.y + el.height / 2;
+          g.appendChild(createSvgEl("rect", {
+            x: el.x, y: el.y, width: el.width, height: el.height,
+            fill: "#ffffff",
+            stroke: "#1e293b",
+            "stroke-width": "1.8",
+            rx: "4"
+          }));
+          g.appendChild(createSvgEl("circle", {
+            cx: cx, cy: cy + 4, r: 5,
+            fill: "none", stroke: "#000000", "stroke-width": "2"
+          }));
+          g.appendChild(createSvgEl("line", {
+            x1: cx + 3, y1: cy, x2: cx + 11, y2: cy - 10,
+            stroke: "#000000", "stroke-width": "2"
+          }));
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: cx,
+              y: el.y + el.height + 18,
+              "text-anchor": "middle",
+              "font-size": "13",
+              fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          break;
+        }
+
+        case "socket": {
+          const cx = el.x + el.width / 2;
+          const cy = el.y + el.height / 2;
+          g.appendChild(createSvgEl("rect", {
+            x: el.x, y: el.y, width: el.width, height: el.height,
+            fill: "#ffffff",
+            stroke: "#1e293b",
+            "stroke-width": "1.8",
+            rx: "4"
+          }));
+          g.appendChild(createSvgEl("circle", {
+            cx: cx, cy: cy, r: 14,
+            fill: "none", stroke: "#1e293b", "stroke-width": "1.5"
+          }));
+          g.appendChild(createSvgEl("circle", { cx: cx - 5, cy: cy, r: 2.2, fill: "#1e293b" }));
+          g.appendChild(createSvgEl("circle", { cx: cx + 5, cy: cy, r: 2.2, fill: "#1e293b" }));
+          g.appendChild(createSvgEl("line", { x1: cx, y1: cy - 13, x2: cx, y2: cy - 9, stroke: "#1e293b", "stroke-width": "2" }));
+          g.appendChild(createSvgEl("line", { x1: cx, y1: cy + 9, x2: cx, y2: cy + 13, stroke: "#1e293b", "stroke-width": "2" }));
+
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: cx,
+              y: el.y + el.height + 18,
+              "text-anchor": "middle",
+              "font-size": "14",
+              fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          break;
+        }
+
+        case "limitSwitch": {
+          const w = el.width || 64;
+          const h = el.height || 54;
+          const x = el.x;
+          const y = el.y;
+
+          g.appendChild(createSvgEl("rect", {
+            x: x + 6, y: y + 14, width: w - 12, height: h - 22, rx: 4,
+            fill: el.fillColor || "#f8fafc",
+            stroke: "#1e293b", "stroke-width": "1.8"
+          }));
+
+          const comX = x + 16;
+          const comY = y + h - 8;
+          const ncX = x + w - 16;
+          const ncY = y + 22;
+          const noX = x + w - 16;
+          const noY = y + h - 14;
+
+          g.appendChild(createSvgEl("line", { x1: comX, y1: comY, x2: comX, y2: comY + 12, stroke: "#0f172a", "stroke-width": "2" }));
+          g.appendChild(createSvgEl("line", { x1: ncX, y1: ncY, x2: ncX + 12, y2: ncY, stroke: "#0f172a", "stroke-width": "2" }));
+          g.appendChild(createSvgEl("line", { x1: noX, y1: noY, x2: noX + 12, y2: noY, stroke: "#0f172a", "stroke-width": "2" }));
+
+          g.appendChild(createSvgEl("line", { x1: comX, y1: comY, x2: ncX - 2, y2: ncY + 1, stroke: "#dc2626", "stroke-width": "2" }));
+
+          g.appendChild(createSvgEl("circle", { cx: comX, cy: comY, r: 3, fill: "#1e293b" }));
+          g.appendChild(createSvgEl("circle", { cx: ncX, cy: ncY, r: 3, fill: "#ffffff", stroke: "#1e293b", "stroke-width": "1.6" }));
+          g.appendChild(createSvgEl("circle", { cx: noX, cy: noY, r: 3, fill: "#ffffff", stroke: "#1e293b", "stroke-width": "1.6" }));
+
+          g.appendChild(createSvgEl("line", { x1: x + w / 2, y1: y + 14, x2: x + w / 2 - 8, y2: y + 4, stroke: "#1e293b", "stroke-width": "2" }));
+          g.appendChild(createSvgEl("circle", { cx: x + w / 2 - 10, cy: y + 3, r: 4.5, fill: "#f59e0b", stroke: "#1e293b", "stroke-width": "1.5" }));
+
+          const tCom = createSvgEl("text", { x: comX, y: comY + 22, "text-anchor": "middle", "font-size": "8.5", "font-weight": "700", fill: "#0f172a" });
+          tCom.textContent = el.pinCom || "COM";
+          g.appendChild(tCom);
+
+          const tNc = createSvgEl("text", { x: ncX + 15, y: ncY + 3, "font-size": "8.5", "font-weight": "700", fill: "#dc2626" });
+          tNc.textContent = el.pinNc || "NC";
+          g.appendChild(tNc);
+
+          const tNo = createSvgEl("text", { x: noX + 15, y: noY + 3, "font-size": "8.5", "font-weight": "700", fill: "#16a34a" });
+          tNo.textContent = el.pinNo || "NO";
+          g.appendChild(tNo);
+
+          if (el.label) {
+            const lbl = createSvgEl("text", {
+              x: x + w / 2, y: y + h + 26,
+              "text-anchor": "middle", "font-size": "12", "font-weight": "600", fill: "#111827"
+            });
+            lbl.textContent = el.label;
+            g.appendChild(lbl);
+          }
+          break;
+        }
+
+        case "wire": {
+          const pts = el.points || [];
+          if (pts.length > 1) {
+            const dStr = buildWirePathD(pts, Number(el.cornerRadius) || 0);
+            g.appendChild(createSvgEl("path", {
+              d: dStr,
+              fill: "none",
+              stroke: "transparent",
+              "stroke-width": 16
+            }));
+            g.appendChild(createSvgEl("path", {
+              d: dStr,
+              fill: "none",
+              stroke: el.color || "#000000",
+              "stroke-width": el.strokeWidth || 2.5,
+              "stroke-linejoin": "round",
+              "stroke-linecap": "round"
+            }));
+          }
+          break;
+        }
+
+        case "guideLine": {
+          const colorKey = el.color === "#2f855a" ? "green" : el.color === "#2b6cb0" ? "blue" : "red";
+          g.appendChild(createSvgEl("line", {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: "transparent", "stroke-width": 14
+          }));
+          const attrs = {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: el.color || "#c53030",
+            "stroke-width": el.strokeWidth || 1.8
+          };
+          if (el.dashed) attrs["stroke-dasharray"] = "5, 4";
+          if (el.arrowEnd) attrs["marker-end"] = `url(#arrow-${colorKey}-end)`;
+          g.appendChild(createSvgEl("line", attrs));
+          break;
+        }
+
+        case "dimV": {
+          const cKey = el.color === "blue" ? "blue" : el.color === "green" ? "green" : el.color === "black" ? "black" : "red";
+          const hex = cKey === "blue" ? "#2b6cb0" : cKey === "green" ? "#2f855a" : cKey === "black" ? "#1e293b" : "#c53030";
+          const mx = (el.x1 + el.x2) / 2;
+          const my = (el.y1 + el.y2) / 2;
+          const tSize = Number(el.tickSize) || 14;
+
+          g.appendChild(createSvgEl("line", {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: "transparent", "stroke-width": 16
+          }));
+          g.appendChild(createSvgEl("line", {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: hex, "stroke-width": "1.6",
+            "marker-start": `url(#arrow-${cKey}-start)`,
+            "marker-end": `url(#arrow-${cKey}-end)`
+          }));
+
+          if (el.showTicks) {
+            const tickAttrs1 = {
+              x1: el.x1 - tSize, y1: el.y1, x2: el.x1 + tSize, y2: el.y1,
+              stroke: hex, "stroke-width": "1.3"
+            };
+            const tickAttrs2 = {
+              x1: el.x2 - tSize, y1: el.y2, x2: el.x2 + tSize, y2: el.y2,
+              stroke: hex, "stroke-width": "1.3"
+            };
+            if (el.tickDashed !== false) {
+              tickAttrs1["stroke-dasharray"] = "3,2";
+              tickAttrs2["stroke-dasharray"] = "3,2";
+            }
+            g.appendChild(createSvgEl("line", tickAttrs1));
+            g.appendChild(createSvgEl("line", tickAttrs2));
+          }
+
+          const side = el.textSide === "left" ? -8 : 8;
+          const anchor = el.textSide === "left" ? "end" : "start";
+          const txt = createSvgEl("text", {
+            x: mx + side, y: my + 5,
+            "text-anchor": anchor,
+            "font-size": "14",
+            "font-weight": "500",
+            fill: "#111827"
+          });
+          txt.textContent = el.value || "";
+          g.appendChild(txt);
+          break;
+        }
+
+        case "dimH": {
+          const cKey = el.color === "red" ? "red" : cKeyCheck(el.color);
+          function cKeyCheck(c) {
+            return c === "green" ? "green" : c === "black" ? "black" : "blue";
+          }
+          const hex = cKey === "red" ? "#c53030" : cKey === "green" ? "#2f855a" : cKey === "black" ? "#1e293b" : "#2b6cb0";
+          const mx = (el.x1 + el.x2) / 2;
+          const my = (el.y1 + el.y2) / 2;
+          const tSize = Number(el.tickSize) || 14;
+
+          g.appendChild(createSvgEl("line", {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: "transparent", "stroke-width": 16
+          }));
+          g.appendChild(createSvgEl("line", {
+            x1: el.x1, y1: el.y1, x2: el.x2, y2: el.y2,
+            stroke: hex, "stroke-width": "1.6",
+            "marker-start": `url(#arrow-${cKey}-start)`,
+            "marker-end": `url(#arrow-${cKey}-end)`
+          }));
+
+          if (el.showTicks) {
+            const tickAttrs1 = {
+              x1: el.x1, y1: el.y1 - tSize, x2: el.x1, y2: el.y1 + tSize,
+              stroke: hex, "stroke-width": "1.3"
+            };
+            const tickAttrs2 = {
+              x1: el.x2, y1: el.y2 - tSize, x2: el.x2, y2: el.y2 + tSize,
+              stroke: hex, "stroke-width": "1.3"
+            };
+            if (el.tickDashed !== false) {
+              tickAttrs1["stroke-dasharray"] = "3,2";
+              tickAttrs2["stroke-dasharray"] = "3,2";
+            }
+            g.appendChild(createSvgEl("line", tickAttrs1));
+            g.appendChild(createSvgEl("line", tickAttrs2));
+          }
+
+          const txt = createSvgEl("text", {
+            x: mx,
+            y: my - 8,
+            "text-anchor": "middle",
+            "font-size": "14",
+            "font-weight": "500",
+            fill: "#111827"
+          });
+          txt.textContent = el.value || "";
+          g.appendChild(txt);
+          break;
+        }
+
+        case "textNote": {
+          const txt = createSvgEl("text", {
+            x: el.x, y: el.y,
+            "font-size": el.fontSize || 15,
+            "font-weight": el.bold ? "700" : "500",
+            fill: el.color || "#111827"
+          });
+          txt.textContent = el.text || "Teks";
+          g.appendChild(txt);
+          break;
+        }
+
+        case "notesBox": {
+          const fs = el.fontSize || 13;
+          const boxH = 26 + (el.items || []).length * (fs + 6);
+          g.appendChild(createSvgEl("rect", {
+            x: el.x - 6, y: el.y - 16, width: 455, height: boxH, rx: 4,
+            fill: "rgba(255,255,255,0.01)"
+          }));
+
+          const title = createSvgEl("text", {
+            x: el.x, y: el.y,
+            "font-size": fs + 1,
+            "font-weight": "700",
+            fill: el.color || "#111827"
+          });
+          title.textContent = el.title || "Keterangan";
+          g.appendChild(title);
+
+          (el.items || []).forEach((item, idx) => {
+            const lineTxt = createSvgEl("text", {
+              x: el.x + 12,
+              y: el.y + 20 + idx * (fs + 6),
+              "font-size": fs,
+              fill: el.color || "#111827"
+            });
+            lineTxt.textContent = `${idx + 1}.  ${item}`;
+            g.appendChild(lineTxt);
+          });
+          break;
+        }
+      }
+
+      elementsLayer.appendChild(g);
+    }
+
+    // =========================================================================
+    // HANDLE SELEKSI & TITIK UBAH UKURAN / BELOKAN PIPA
+    // =========================================================================
+    function renderSelectionHandles() {
+      selectionLayer.innerHTML = "";
+      if (!appState.selectedId) return;
+      const el = appState.elements.find(item => item.id === appState.selectedId);
+      if (!el) return;
+
+      const createHandle = (cx, cy, handleType, index = 0) => {
+        const c = createSvgEl("circle", {
+          cx, cy, r: 5.5,
+          fill: "#ffffff",
+          stroke: "#2563eb",
+          "stroke-width": "2.5",
+          class: "handle-point",
+          "data-handle": handleType,
+          "data-index": index
+        });
+        selectionLayer.appendChild(c);
+      };
+
+      const createMidHandle = (cx, cy, segIndex) => {
+        const gMid = createSvgEl("g", {
+          class: "mid-handle-point",
+          "data-handle": "wire-mid",
+          "data-index": segIndex,
+          opacity: "0.88"
+        });
+        gMid.appendChild(createSvgEl("circle", {
+          cx, cy, r: 6.5,
+          fill: "#10b981",
+          stroke: "#ffffff",
+          "stroke-width": "1.8"
+        }));
+        gMid.appendChild(createSvgEl("line", {
+          x1: cx - 3, y1: cy, x2: cx + 3, y2: cy,
+          stroke: "#ffffff", "stroke-width": "1.6", "stroke-linecap": "round"
+        }));
+        gMid.appendChild(createSvgEl("line", {
+          x1: cx, y1: cy - 3, x2: cx, y2: cy + 3,
+          stroke: "#ffffff", "stroke-width": "1.6", "stroke-linecap": "round"
+        }));
+        selectionLayer.appendChild(gMid);
+      };
+
+      if (el.type === "wire" && Array.isArray(el.points)) {
+        for (let i = 0; i < el.points.length - 1; i++) {
+          const p1 = el.points[i];
+          const p2 = el.points[i + 1];
+          const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          if (segLen >= 18) {
+            createMidHandle((p1.x + p2.x) / 2, (p1.y + p2.y) / 2, i);
+          }
+        }
+        el.points.forEach((pt, idx) => createHandle(pt.x, pt.y, "wire-pt", idx));
+      } else if (["dimV", "dimH", "wallDivider", "floorLine", "guideLine"].includes(el.type)) {
+        createHandle(el.x1, el.y1, "p1");
+        createHandle(el.x2, el.y2, "p2");
+      } else if (["panelBox", "mcbBox", "pushButtonBox", "smartSwitch", "singleSwitch", "socket", "limitSwitch"].includes(el.type)) {
+        const box = createSvgEl("rect", {
+          x: el.x - 4, y: el.y - 4,
+          width: el.width + 8, height: el.height + 8,
+          fill: "none", stroke: "#2563eb", "stroke-width": "1.5", "stroke-dasharray": "4,3", rx: "4"
+        });
+        selectionLayer.appendChild(box);
+        createHandle(el.x + el.width, el.y + el.height, "resize-br");
+      } else if (el.type === "conduitPipe") {
+        const isHoriz = el.width > el.height;
+        const box = createSvgEl("rect", {
+          x: el.x - 4, y: el.y - 4,
+          width: el.width + 8, height: el.height + 8,
+          fill: "none", stroke: "#2563eb", "stroke-width": "1.5", "stroke-dasharray": "4,3", rx: "4"
+        });
+        selectionLayer.appendChild(box);
+        if (isHoriz) {
+          createHandle(el.x, el.y + el.height / 2, "pipe-left");
+          createHandle(el.x + el.width, el.y + el.height / 2, "pipe-right");
+        } else {
+          createHandle(el.x + el.width / 2, el.y, "pipe-top");
+          createHandle(el.x + el.width / 2, el.y + el.height, "pipe-bottom");
+        }
+      } else if (["lamp", "selcon"].includes(el.type)) {
+        const r = (el.radius || 16) + 6;
+        selectionLayer.appendChild(createSvgEl("circle", {
+          cx: el.x, cy: el.y, r,
+          fill: "none", stroke: "#2563eb", "stroke-width": "1.5", "stroke-dasharray": "4,3"
+        }));
+      } else if (el.type === "textNote" || el.type === "notesBox") {
+        selectionLayer.appendChild(createSvgEl("circle", {
+          cx: el.x - 8, cy: el.y - 4, r: 4.5,
+          fill: "#2563eb"
+        }));
+      } else if (["panelPilotLamp", "emergencyBtn", "selectorSwitchStandalone", "voltMeter", "ampereMeter", "freqMeter", "wattMeter"].includes(el.type)) {
+        const w = el.width || 42;
+        const h = el.height || 42;
+        selectionLayer.appendChild(createSvgEl("rect", {
+          x: el.x - 4, y: el.y - 4,
+          width: w + 8, height: h + 8,
+          fill: "none", stroke: "#2563eb", "stroke-width": "1.5", "stroke-dasharray": "4,3", rx: "4"
+        }));
+        createHandle(el.x + w, el.y + h, "resize-br");
+      }
+    }
+
+    // =========================================================================
+    // INTERAKSI POINTER (DRAG ELEMEN, SUB-KOMPONEN PANEL, & BELOKAN PIPA)
+    // =========================================================================
+    let interaction = null;
+
+    function clientToSvg(clientX, clientY) {
+      const rect = svgEl.getBoundingClientRect();
+      const scaleX = CANVAS_WIDTH / rect.width;
+      const scaleY = CANVAS_HEIGHT / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    svgEl.addEventListener("pointerdown", (e) => {
+      const pt = clientToSvg(e.clientX, e.clientY);
+
+      const midTarget = e.target.closest(".mid-handle-point");
+      if (midTarget && appState.selectedId) {
+        e.preventDefault();
+        const el = appState.elements.find(item => item.id === appState.selectedId);
+        if (el && el.type === "wire" && Array.isArray(el.points)) {
+          const segIdx = parseInt(midTarget.dataset.index, 10);
+          const newPt = { x: snapVal(pt.x), y: snapVal(pt.y) };
+          el.points.splice(segIdx + 1, 0, newPt);
+          interaction = {
+            mode: "handle",
+            handleType: "wire-pt",
+            index: segIdx + 1,
+            el,
+            startPt: pt,
+            origEl: cloneElements([el])[0],
+            moved: true
+          };
+          renderAll();
+          showToast("Titik belok ditambahkan — geser untuk mengatur bentuk pipa");
+          return;
+        }
+      }
+
+      const handleTarget = e.target.closest(".handle-point");
+      if (handleTarget && appState.selectedId) {
+        e.preventDefault();
+        const el = appState.elements.find(item => item.id === appState.selectedId);
+        if (!el) return;
+        interaction = {
+          mode: "handle",
+          handleType: handleTarget.dataset.handle,
+          index: parseInt(handleTarget.dataset.index || "0", 10),
+          el,
+          startPt: pt,
+          origEl: cloneElements([el])[0],
+          moved: false
+        };
+        return;
+      }
+
+      const panelItemTarget = e.target.closest(".panel-item-group");
+      if (panelItemTarget) {
+        e.preventDefault();
+        const parentId = panelItemTarget.dataset.parentPanelId;
+        const itemId = panelItemTarget.dataset.panelItemId;
+        appState.selectedId = parentId;
+        appState.selectedPanelItemId = itemId;
+        if (!appState.showRightPanel) {
+          appState.showRightPanel = true;
+        }
+        const panelEl = appState.elements.find(item => item.id === parentId);
+        const subItem = panelEl && (panelEl.items || []).find(it => it.id === itemId);
+        if (panelEl && subItem) {
+          interaction = {
+            mode: "panel-item",
+            el: panelEl,
+            subItem,
+            startPt: pt,
+            origSub: { x: subItem.x, y: subItem.y },
+            moved: false
+          };
+          renderAll();
+          return;
+        }
+      }
+
+      const elemTarget = e.target.closest(".element-group");
+      if (elemTarget) {
+        e.preventDefault();
+        const id = elemTarget.dataset.id;
+        appState.selectedId = id;
+        if (!appState.showRightPanel) {
+          appState.showRightPanel = true;
+        }
+        const el = appState.elements.find(item => item.id === id);
+        if (!el) return;
+        if (el.type !== "panelBox") {
+          appState.selectedPanelItemId = null;
+        }
+        interaction = {
+          mode: "move",
+          el,
+          startPt: pt,
+          origEl: cloneElements([el])[0],
+          moved: false
+        };
+        renderAll();
+        return;
+      }
+
+      appState.selectedId = null;
+      appState.selectedPanelItemId = null;
+      renderAll();
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!interaction) return;
+      const pt = clientToSvg(e.clientX, e.clientY);
+      const dx = pt.x - interaction.startPt.x;
+      const dy = pt.y - interaction.startPt.y;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) interaction.moved = true;
+
+      const { mode, el, origEl } = interaction;
+
+      if (mode === "panel-item") {
+        const { subItem, origSub } = interaction;
+        const pad = 16;
+        const maxX = (el.width || 224) - pad;
+        const maxY = (el.height || 365) - pad;
+        let nx = origSub.x + dx;
+        let ny = origSub.y + dy;
+        if (appState.snapToGrid) {
+          nx = Math.round(nx / 4) * 4;
+          ny = Math.round(ny / 4) * 4;
+        }
+        subItem.x = Math.max(pad, Math.min(maxX, nx));
+        subItem.y = Math.max(36, Math.min(maxY, ny));
+        renderAll();
+        return;
+      }
+
+      if (mode === "move") {
+        if ("x" in el && "y" in el) {
+          el.x = snapVal(origEl.x + dx);
+          el.y = snapVal(origEl.y + dy);
+        } else if ("x1" in el && "y1" in el) {
+          const sdx = snapVal(origEl.x1 + dx) - origEl.x1;
+          const sdy = snapVal(origEl.y1 + dy) - origEl.y1;
+          el.x1 = origEl.x1 + sdx;
+          el.y1 = origEl.y1 + sdy;
+          el.x2 = origEl.x2 + sdx;
+          el.y2 = origEl.y2 + sdy;
+        } else if (el.type === "wire" && Array.isArray(el.points)) {
+          const sdx = snapVal(origEl.points[0].x + dx) - origEl.points[0].x;
+          const sdy = snapVal(origEl.points[0].y + dy) - origEl.points[0].y;
+          el.points = origEl.points.map(p => ({ x: p.x + sdx, y: p.y + sdy }));
+        }
+      } else if (mode === "handle") {
+        const { handleType, index } = interaction;
+        if (handleType === "p1") {
+          if (el.type === "dimV") {
+            el.y1 = snapVal(origEl.y1 + dy);
+            el.x1 = el.x2;
+          } else if (el.type === "dimH") {
+            el.x1 = snapVal(origEl.x1 + dx);
+            el.y1 = el.y2;
+          } else {
+            el.x1 = snapVal(origEl.x1 + dx);
+            el.y1 = snapVal(origEl.y1 + dy);
+          }
+        } else if (handleType === "p2") {
+          if (el.type === "dimV") {
+            el.y2 = snapVal(origEl.y2 + dy);
+            el.x2 = el.x1;
+          } else if (el.type === "dimH") {
+            el.x2 = snapVal(origEl.x2 + dx);
+            el.y2 = el.y1;
+          } else {
+            el.x2 = snapVal(origEl.x2 + dx);
+            el.y2 = snapVal(origEl.y2 + dy);
+          }
+        } else if (handleType === "wire-pt" && el.points[index]) {
+          el.points[index].x = snapVal(pt.x);
+          el.points[index].y = snapVal(pt.y);
+        } else if (handleType === "resize-br") {
+          el.width = Math.max(16, snapVal(origEl.width + dx));
+          el.height = Math.max(16, snapVal(origEl.height + dy));
+        } else if (handleType === "pipe-top") {
+          const bottomY = origEl.y + origEl.height;
+          const newY = Math.min(bottomY - 12, snapVal(origEl.y + dy));
+          el.y = newY;
+          el.height = bottomY - newY;
+        } else if (handleType === "pipe-bottom") {
+          el.height = Math.max(12, snapVal(origEl.height + dy));
+        } else if (handleType === "pipe-left") {
+          const rightX = origEl.x + origEl.width;
+          const newX = Math.min(rightX - 12, snapVal(origEl.x + dx));
+          el.x = newX;
+          el.width = rightX - newX;
+        } else if (handleType === "pipe-right") {
+          el.width = Math.max(12, snapVal(origEl.width + dx));
+        }
+      }
+
+      renderAll();
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (!interaction) return;
+      if (interaction.moved) {
+        pushHistory();
+        renderPropertiesPanel();
+      }
+      interaction = null;
+    });
+
+    // =========================================================================
+    // MODAL EDIT CEPAT LABEL / KETERANGAN (DOUBLE CLICK)
+    // =========================================================================
+    let quickEditSaveHandler = null;
+    function openQuickEditModal(titleText, bodyHtml, onSave) {
+      const modal = document.getElementById("quick-edit-modal");
+      document.getElementById("quick-edit-title").textContent = titleText;
+      document.getElementById("quick-edit-body").innerHTML = bodyHtml;
+      quickEditSaveHandler = onSave;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      const firstInput = modal.querySelector("input, textarea");
+      if (firstInput) {
+        firstInput.focus();
+        if (firstInput.select) firstInput.select();
+      }
+    }
+
+    function closeQuickEditModal() {
+      const modal = document.getElementById("quick-edit-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      quickEditSaveHandler = null;
+    }
+
+    document.getElementById("btn-close-quick-edit").addEventListener("click", closeQuickEditModal);
+    document.getElementById("btn-cancel-quick-edit").addEventListener("click", closeQuickEditModal);
+    document.getElementById("btn-save-quick-edit").addEventListener("click", () => {
+      if (quickEditSaveHandler) quickEditSaveHandler();
+      closeQuickEditModal();
+    });
+
+    svgEl.addEventListener("dblclick", (e) => {
+      const panelItemTarget = e.target.closest(".panel-item-group");
+      const elemTarget = e.target.closest(".element-group");
+      if (!elemTarget) return;
+
+      const el = appState.elements.find(item => item.id === elemTarget.dataset.id);
+      if (!el) return;
+
+      appState.selectedId = el.id;
+      appState.showRightPanel = true;
+      renderAll();
+
+      if (el.type === "panelBox" && panelItemTarget) {
+        const sub = (el.items || []).find(it => it.id === panelItemTarget.dataset.panelItemId);
+        if (!sub) return;
+        openQuickEditModal(
+          "Edit Label Komponen Pintu Panel",
+          `
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama / Kode Komponen</label>
+              <input id="qe-sub-label" type="text" value="${escapeHtml(sub.label || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Badge Kotak</label>
+              <input id="qe-sub-badge" type="text" value="${escapeHtml(sub.badge || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sub-Label Keterangan</label>
+              <input id="qe-sub-sublabel" type="text" value="${escapeHtml(sub.subLabel || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          `,
+          () => {
+            sub.label = document.getElementById("qe-sub-label").value;
+            sub.badge = document.getElementById("qe-sub-badge").value;
+            sub.subLabel = document.getElementById("qe-sub-sublabel").value;
+            pushHistory();
+            renderAll();
+            showToast("Label komponen pintu diperbarui");
+          }
+        );
+        return;
+      }
+
+      if (el.type === "panelBox") {
+        openQuickEditModal(
+          "Edit Judul Pintu Panel",
+          `
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Judul Atas Pintu Panel</label>
+              <input id="qe-panel-title" type="text" value="${escapeHtml(el.headerTitle || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold" />
+            </div>
+          `,
+          () => {
+            el.headerTitle = document.getElementById("qe-panel-title").value;
+            pushHistory();
+            renderAll();
+            showToast("Judul panel diperbarui");
+          }
+        );
+        return;
+      }
+
+      if (el.type === "notesBox") {
+        openQuickEditModal(
+          "Edit Judul & Daftar Keterangan",
+          `
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Judul Blok</label>
+              <input id="qe-notes-title" type="text" value="${escapeHtml(el.title || "Keterangan")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Daftar Poin (1 baris = 1 poin nomor)</label>
+              <textarea id="qe-notes-lines" rows="8" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg leading-relaxed">${escapeHtml((el.items || []).join("\n"))}</textarea>
+            </div>
+          `,
+          () => {
+            el.title = document.getElementById("qe-notes-title").value;
+            const rawLines = document.getElementById("qe-notes-lines").value
+              .split("\n")
+              .map(s => s.trim())
+              .filter(s => s.length > 0);
+            el.items = rawLines.length > 0 ? rawLines : ["Keterangan"];
+            pushHistory();
+            renderAll();
+            showToast("Daftar Keterangan diperbarui");
+          }
+        );
+        return;
+      }
+
+      if (el.type === "textNote") {
+        openQuickEditModal(
+          "Edit Label Teks",
+          `
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Isi Teks</label>
+              <input id="qe-text-val" type="text" value="${escapeHtml(el.text || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold" />
+            </div>
+          `,
+          () => {
+            el.text = document.getElementById("qe-text-val").value;
+            pushHistory();
+            renderAll();
+            showToast("Label teks diperbarui");
+          }
+        );
+        return;
+      }
+
+      if (el.type === "dimV" || el.type === "dimH") {
+        openQuickEditModal(
+          "Edit Angka Ukuran",
+          `
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nilai Ukuran</label>
+              <input id="qe-dim-val" type="text" value="${escapeHtml(el.value || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold" />
+            </div>
+          `,
+          () => {
+            el.value = document.getElementById("qe-dim-val").value;
+            pushHistory();
+            renderAll();
+            showToast("Angka ukuran diperbarui");
+          }
+        );
+        return;
+      }
+
+      if ("label" in el) {
+        openQuickEditModal(
+          "Edit Label Komponen",
+          `
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Label / Nama Komponen</label>
+              <input id="qe-comp-label" type="text" value="${escapeHtml(el.label || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold" />
+            </div>
+          `,
+          () => {
+            el.label = document.getElementById("qe-comp-label").value;
+            pushHistory();
+            renderAll();
+            showToast("Label komponen diperbarui");
+          }
+        );
+      }
+    });
+
+    // =========================================================================
+    // PANEL PROPERTI DINAMIS (KANAN)
+    // =========================================================================
+    function renderPropertiesPanel() {
+      const panel = document.getElementById("properties-panel");
+      const actions = document.getElementById("selection-actions");
+      const el = appState.elements.find(item => item.id === appState.selectedId);
+
+      if (!el) {
+        actions.classList.add("hidden");
+        const listHtml = appState.elements.map(item => {
+          const title = item.label || item.text || (item.value ? `Ukuran (${item.value})` : item.type === "notesBox" ? "Blok Keterangan" : item.type === "panelBox" ? "Box Panel Kontrol" : item.type);
+          return `
+            <button data-select-id="${item.id}" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 flex items-center justify-between text-[11px] text-slate-700 transition">
+              <span class="truncate font-medium">${escapeHtml(title)}</span>
+              <span class="text-[10px] text-slate-400 uppercase ml-2">${item.type}</span>
+            </button>
+          `;
+        }).join("");
+
+        panel.innerHTML = `
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-center space-y-1.5">
+            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mx-auto">
+              <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i>
+            </div>
+            <p class="font-semibold text-slate-800">Pilih Komponen di Kanvas</p>
+            <p class="text-[11px] text-slate-500 leading-relaxed">Klik komponen mana saja pada diagram untuk mengubah label nama, ukuran dimensi, warna, sudut belokan pipa, maupun daftar keterangan.</p>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Daftar Elemen (${appState.elements.length})</p>
+            <div class="space-y-0.5 max-h-80 overflow-y-auto pr-1">
+              ${listHtml}
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        panel.querySelectorAll("[data-select-id]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            appState.selectedId = btn.dataset.selectId;
+            renderAll();
+          });
+        });
+        return;
+      }
+
+      actions.classList.remove("hidden");
+      let html = `
+        <div class="pb-2 border-b border-slate-100 flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">${el.type}</span>
+          <span class="text-[10px] text-slate-400 font-mono">${el.id}</span>
+        </div>
+      `;
+
+      // Kontrol Rotasi untuk semua elemen kecuali Blok Keterangan
+      if (el.type !== "notesBox") {
+        const curRot = Number(el.rotation) || 0;
+        html += `
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-semibold text-slate-700">Rotasi / Putar Komponen</label>
+              <span class="text-[11px] font-mono font-bold text-blue-600">${curRot}°</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1">
+              <button type="button" data-rot-delta="-90" class="py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-400 text-[11px] font-semibold text-slate-700">-90°</button>
+              <button type="button" data-rot-delta="90" class="py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-400 text-[11px] font-semibold text-slate-700">+90°</button>
+              <button type="button" data-rot-set="180" class="py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-400 text-[11px] font-semibold text-slate-700">180°</button>
+              <button type="button" data-rot-set="0" class="py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-400 text-[11px] font-semibold text-slate-700">0°</button>
+            </div>
+            <input id="prop-rotation" type="range" min="0" max="360" step="5" value="${curRot}" class="w-full accent-blue-600 cursor-pointer" />
+          </div>
+        `;
+      }
+
+      // Label nama komponen umum
+      if ("label" in el) {
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Label / Nama Komponen</label>
+            <input id="prop-label" type="text" value="${escapeHtml(el.label || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" />
+          </div>
+        `;
+      }
+
+      // Badge untuk komponen panel berdiri sendiri
+      if (el.type === "panelPilotLamp" || el.type === "emergencyBtn") {
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Badge Kotak Atas (Opsional)</label>
+            <input id="prop-badge" type="text" value="${escapeHtml(el.badge || "")}" placeholder="Contoh: EMG / R / H1" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Warna Lampu / Tombol</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-lamp-color="red" class="py-1.5 rounded-lg border ${el.color === "red" ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200"} bg-red-500 text-white text-[10px] font-bold">Merah</button>
+              <button type="button" data-lamp-color="yellow" class="py-1.5 rounded-lg border ${el.color === "yellow" ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200"} bg-yellow-400 text-slate-900 text-[10px] font-bold">Kuning</button>
+              <button type="button" data-lamp-color="green" class="py-1.5 rounded-lg border ${el.color === "green" ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200"} bg-green-600 text-white text-[10px] font-bold">Hijau</button>
+              <button type="button" data-lamp-color="blue" class="py-1.5 rounded-lg border ${el.color === "blue" ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200"} bg-blue-600 text-white text-[10px] font-bold">Biru</button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Satuan Alat Ukur Panel
+      if (["voltMeter", "ampereMeter", "freqMeter", "wattMeter"].includes(el.type)) {
+        const curUnit = el.unit || (el.type === "voltMeter" ? "V" : el.type === "ampereMeter" ? "A" : el.type === "freqMeter" ? "Hz" : "W");
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Simbol Satuan pada Layar Meter</label>
+            <input id="prop-meter-unit" type="text" value="${escapeHtml(curUnit)}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold focus:outline-none focus:border-blue-500" />
+          </div>
+        `;
+      }
+
+      // Teks bebas
+      if (el.type === "textNote") {
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Isi Teks</label>
+            <input id="prop-text" type="text" value="${escapeHtml(el.text || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ukuran Font</label>
+              <input id="prop-fontsize" type="number" min="8" max="48" value="${el.fontSize || 15}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div class="flex items-end pb-1">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="prop-bold" type="checkbox" ${el.bold ? "checked" : ""} class="rounded text-blue-600" />
+                <span class="font-medium text-slate-700">Tebal (Bold)</span>
+              </label>
+            </div>
+          </div>
+        `;
+      }
+
+      // Dimensi Ukuran (Vertikal / Horizontal) dengan Kontrol Panjang & Garis Batas
+      if (el.type === "dimV" || el.type === "dimH") {
+        const isV = el.type === "dimV";
+        const curLen = isV ? Math.abs(el.y2 - el.y1) : Math.abs(el.x2 - el.x1);
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Angka / Nilai Ukuran</label>
+            <input id="prop-dim-val" type="text" value="${escapeHtml(el.value || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold" />
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-semibold text-slate-700">${isV ? "Tinggi Panah Ukur (px)" : "Lebar Panah Ukur (px)"}</label>
+              <span class="text-[11px] font-mono font-bold text-blue-600">${Math.round(curLen)} px</span>
+            </div>
+            <input id="prop-dim-len" type="range" min="15" max="550" step="5" value="${Math.round(curLen)}" class="w-full accent-blue-600 cursor-pointer" />
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-medium text-slate-500 mb-0.5">${isV ? "Tinggi (px)" : "Lebar (px)"}</label>
+                <input id="prop-dim-len-num" type="number" min="10" max="800" value="${Math.round(curLen)}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Warna Panah</label>
+                <select id="prop-dim-color" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs">
+                  <option value="blue" ${el.color === "blue" ? "selected" : ""}>Biru</option>
+                  <option value="red" ${el.color === "red" ? "selected" : ""}>Merah</option>
+                  <option value="green" ${el.color === "green" ? "selected" : ""}>Hijau</option>
+                  <option value="black" ${el.color === "black" ? "selected" : ""}>Hitam</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-[11px] font-semibold text-slate-700">Tampilkan Garis Batas Ukur</span>
+              <input id="prop-dim-ticks" type="checkbox" ${el.showTicks ? "checked" : ""} class="rounded text-blue-600 w-4 h-4" />
+            </label>
+            ${el.showTicks ? `
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div>
+                  <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Panjang Batas</label>
+                  <input id="prop-dim-ticksize" type="number" min="4" max="60" value="${el.tickSize || 14}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs" />
+                </div>
+                <div class="flex items-end pb-1">
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input id="prop-dim-tickdash" type="checkbox" ${el.tickDashed !== false ? "checked" : ""} class="rounded text-blue-600" />
+                    <span class="text-[11px] text-slate-700">Putus-putus</span>
+                  </label>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+        if (isV) {
+          html += `
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Posisi Teks Angka</label>
+              <select id="prop-dim-side" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white">
+                <option value="right" ${el.textSide !== "left" ? "selected" : ""}>Di Kanan Garis</option>
+                <option value="left" ${el.textSide === "left" ? "selected" : ""}>Di Kiri Garis</option>
+              </select>
+            </div>
+          `;
+        }
+      }
+
+      // Limit Switch 3 Kontak
+      if (el.type === "limitSwitch") {
+        html += `
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 space-y-2">
+            <p class="text-[11px] font-bold text-amber-900">Label 3 Kontak Limit Switch</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div>
+                <label class="block text-[10px] font-medium text-slate-600 mb-0.5">Common</label>
+                <input id="prop-ls-com" type="text" value="${escapeHtml(el.pinCom || "COM")}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-medium text-red-700 mb-0.5">NC</label>
+                <input id="prop-ls-nc" type="text" value="${escapeHtml(el.pinNc || "NC")}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-medium text-emerald-700 mb-0.5">NO</label>
+                <input id="prop-ls-no" type="text" value="${escapeHtml(el.pinNo || "NO")}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs font-semibold" />
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Box Push Button
+      if (el.type === "pushButtonBox") {
+        html += `
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 space-y-2">
+            <label class="block text-[11px] font-semibold text-slate-700">Konfigurasi Tombol Dalam Kotak</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-pb-count="1" class="py-1.5 rounded-lg border text-[11px] font-semibold ${(el.buttonCount || 1) === 1 ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-700"}">1 Tombol</button>
+              <button type="button" data-pb-count="2" class="py-1.5 rounded-lg border text-[11px] font-semibold ${el.buttonCount === 2 ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-700"}">2 Tombol</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Warna Tombol 1</label>
+                <input id="prop-pb-color1" type="color" value="${el.buttonColor || "#ef4444"}" class="w-full h-8 rounded-lg border border-slate-300 cursor-pointer" />
+              </div>
+              ${el.buttonCount === 2 ? `
+                <div>
+                  <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Warna Tombol 2</label>
+                  <input id="prop-pb-color2" type="color" value="${el.buttonColor2 || "#22c55e"}" class="w-full h-8 rounded-lg border border-slate-300 cursor-pointer" />
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      // Khusus Pipa Conduit: Orientasi Vertikal/Horizontal, Panjang/Tebal & Ubah Jadi Berbelok
+      if (el.type === "conduitPipe") {
+        const isHoriz = el.width > el.height;
+        const pipeLen = isHoriz ? el.width : el.height;
+        const pipeThick = isHoriz ? el.height : el.width;
+        html += `
+          <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-2.5 space-y-2.5">
+            <label class="block text-[11px] font-bold text-sky-900">Orientasi & Ukuran Pipa Conduit</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="btn-pipe-vertical" class="py-1.5 px-2 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${!isHoriz ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}">
+                <i data-lucide="move-vertical" class="w-3.5 h-3.5"></i> Vertikal
+              </button>
+              <button type="button" id="btn-pipe-horizontal" class="py-1.5 px-2 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${isHoriz ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}">
+                <i data-lucide="move-horizontal" class="w-3.5 h-3.5"></i> Horizontal
+              </button>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-slate-700">Panjang Pipa (px)</label>
+                <span class="text-[11px] font-mono font-bold text-blue-600">${pipeLen} px</span>
+              </div>
+              <input id="prop-pipe-length-range" type="range" min="15" max="600" step="5" value="${pipeLen}" class="w-full accent-blue-600 cursor-pointer" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Panjang (px)</label>
+                <input id="prop-pipe-length" type="number" min="10" max="900" value="${pipeLen}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Diameter / Tebal</label>
+                <input id="prop-pipe-thick" type="number" min="3" max="40" value="${pipeThick}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs" />
+              </div>
+            </div>
+            <button type="button" id="btn-convert-pipe-bend" class="w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="corner-down-right" class="w-3.5 h-3.5"></i> Tambah Belokan di Tengah Pipa
+            </button>
+          </div>
+        `;
+      }
+
+      // Ukuran Lebar & Tinggi Kotak Komponen Lainnya
+      if ("width" in el && "height" in el && el.type !== "conduitPipe") {
+        html += `
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Lebar (px)</label>
+              <input id="prop-width" type="number" min="4" max="800" value="${el.width}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tinggi (px)</label>
+              <input id="prop-height" type="number" min="4" max="800" value="${el.height}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+        `;
+      }
+
+      // Warna Isian Komponen
+      if ("fillColor" in el && el.type !== "panelBox") {
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Warna Komponen</label>
+            <div class="flex items-center gap-2">
+              <input id="prop-fillcolor" type="color" value="${el.fillColor}" class="w-9 h-8 rounded border border-slate-300 cursor-pointer" />
+              <input id="prop-fillcolor-hex" type="text" value="${el.fillColor}" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono uppercase" />
+            </div>
+          </div>
+        `;
+      }
+
+      // Garis & Jalur Pipa Instalasi (Sudut Siku / Melengkung + Tambah Belokan di Tengah)
+      if (el.type === "wire") {
+        const curRadius = Number(el.cornerRadius) || 0;
+        html += `
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 space-y-2.5">
+            <label class="block text-[11px] font-bold text-slate-700">Bentuk Belokan Pipa / Kabel</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="btn-wire-sharp" class="py-1.5 px-2 rounded-lg border text-[11px] font-semibold transition ${curRadius === 0 ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}">
+                ∟ Sudut Siku
+              </button>
+              <button type="button" id="btn-wire-curved" class="py-1.5 px-2 rounded-lg border text-[11px] font-semibold transition ${curRadius > 0 ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}">
+                ╭ Melengkung
+              </button>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-slate-700">Radius Lengkungan Sudut</label>
+                <span class="text-[11px] font-mono font-bold text-blue-600">${curRadius} px</span>
+              </div>
+              <input id="prop-wire-radius" type="range" min="0" max="60" step="2" value="${curRadius}" class="w-full accent-blue-600 cursor-pointer" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Ketebalan Pipa</label>
+                <input id="prop-strokewidth" type="number" min="1" max="15" step="0.5" value="${el.strokeWidth || 2.5}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-medium text-slate-500 mb-0.5">Warna Pipa/Kabel</label>
+                <input id="prop-wire-color" type="color" value="${el.color || "#000000"}" class="w-full h-7 rounded border border-slate-300 cursor-pointer" />
+              </div>
+            </div>
+            <div class="pt-1 border-t border-slate-200/80 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-medium text-slate-600">Titik Belok: <strong>${el.points.length}</strong></span>
+                <div class="flex gap-1">
+                  <button id="btn-add-wire-mid" title="Tambah titik belok tepat di tengah ruas terpanjang" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[11px] font-semibold">+ Belok Tengah</button>
+                  <button id="btn-add-wire-pt" title="Tambah titik di ujung pipa" class="px-2 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-semibold">+ Ujung</button>
+                  <button id="btn-rem-wire-pt" ${el.points.length <= 2 ? "disabled" : ""} class="px-2 py-1 rounded bg-slate-200 text-slate-700 hover:bg-slate-300 disabled:opacity-40 text-[11px] font-semibold">- Titik</button>
+                </div>
+              </div>
+              <p class="text-[10px] text-slate-500 leading-snug">Tips: Klik & geser <strong>titik (+) hijau</strong> di tengah ruas pipa pada kanvas untuk menambah belokan baru.</p>
+            </div>
+          </div>
+        `;
+      } else if ("strokeWidth" in el && el.type !== "wire") {
+        html += `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ketebalan Garis</label>
+            <input id="prop-strokewidth" type="number" min="1" max="15" step="0.5" value="${el.strokeWidth || 2}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg" />
+          </div>
+        `;
+      }
+
+      // Editor Sub-Komponen Pintu Panel Kontrol
+      if (el.type === "panelBox") {
+        const curDoor = (el.fillColor || "#9ca3af").toLowerCase();
+        const isWhite = curDoor === "#ffffff";
+        const isGray = curDoor === "#9ca3af";
+        const selectedSub = (el.items || []).find(it => it.id === appState.selectedPanelItemId);
+
+        html += `
+          <div class="pt-2 border-t border-slate-200 space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Warna Dasar Pintu Panel</label>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" id="btn-door-white" class="py-1.5 px-2 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${isWhite ? "border-blue-600 bg-blue-50 text-blue-700 ring-1 ring-blue-500" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}">
+                  <span class="w-3 h-3 rounded-full bg-white border border-slate-400 inline-block"></span>
+                  Putih
+                </button>
+                <button type="button" id="btn-door-gray" class="py-1.5 px-2 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${isGray ? "border-blue-600 bg-blue-50 text-blue-700 ring-1 ring-blue-500" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}">
+                  <span class="w-3 h-3 rounded-full bg-gray-400 border border-slate-500 inline-block"></span>
+                  Abu-abu
+                </button>
+                <label class="py-1 px-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-700 flex items-center justify-center gap-1 cursor-pointer">
+                  <input id="prop-door-color" type="color" value="${curDoor}" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer" />
+                  <span>Lainnya</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Judul Atas Pintu Panel</label>
+              <input id="prop-panel-header" type="text" value="${escapeHtml(el.headerTitle || "")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold" />
+            </div>
+
+            ${selectedSub ? `
+              <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-blue-800">Edit Komponen Terpilih</span>
+                  <button id="btn-del-panel-item" class="text-[11px] text-red-600 hover:underline font-semibold">Hapus</button>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Nama / Kode</label>
+                    <input id="sub-item-label" type="text" value="${escapeHtml(selectedSub.label || "")}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Badge Kotak</label>
+                    <input id="sub-item-badge" type="text" value="${escapeHtml(selectedSub.badge || "")}" placeholder="EMG / KT / KI" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Sub-Label Keterangan</label>
+                  <input id="sub-item-sublabel" type="text" value="${escapeHtml(selectedSub.subLabel || "")}" placeholder="(START KANAN)" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs" />
+                </div>
+                ${selectedSub.kind !== "doorLock" && selectedSub.kind !== "selector" && selectedSub.kind !== "meter" ? `
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-600 mb-1">Warna Indikator / Tombol</label>
+                    <div class="grid grid-cols-4 gap-1">
+                      <button type="button" data-sub-color="red" class="py-1 rounded border ${selectedSub.color === "red" ? "border-blue-600 ring-2 ring-blue-200" : "border-slate-300"} bg-red-500 text-white text-[10px] font-bold">Merah</button>
+                      <button type="button" data-sub-color="yellow" class="py-1 rounded border ${selectedSub.color === "yellow" ? "border-blue-600 ring-2 ring-blue-200" : "border-slate-300"} bg-yellow-400 text-slate-900 text-[10px] font-bold">Kuning</button>
+                      <button type="button" data-sub-color="green" class="py-1 rounded border ${selectedSub.color === "green" ? "border-blue-600 ring-2 ring-blue-200" : "border-slate-300"} bg-green-600 text-white text-[10px] font-bold">Hijau</button>
+                      <button type="button" data-sub-color="blue" class="py-1 rounded border ${selectedSub.color === "blue" ? "border-blue-600 ring-2 ring-blue-200" : "border-slate-300"} bg-blue-600 text-white text-[10px] font-bold">Biru</button>
+                    </div>
+                  </div>
+                ` : ""}
+              </div>
+            ` : `
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-[11px] text-slate-600">
+                Klik salah satu lampu, tombol, atau saklar <strong>di dalam pintu panel</strong> pada kanvas untuk menggeser posisi atau mengganti namanya.
+              </div>
+            `}
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-700 text-[11px]">Tambah ke Pintu Panel:</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btn-add-pilot" class="px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold border border-emerald-200">+ Pilot Lamp</button>
+                <button id="btn-add-pushbtn" class="px-2 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold border border-blue-200">+ Push Button</button>
+                <button id="btn-add-selector" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold border border-slate-300">+ Selector</button>
+                <button id="btn-add-meter-panel" class="px-2 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-semibold border border-amber-200">+ Meter (V/A/Hz)</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Daftar Keterangan
+      if (el.type === "notesBox") {
+        const itemsHtml = (el.items || []).map((txt, idx) => `
+          <div class="flex items-start gap-1.5">
+            <span class="text-slate-400 font-semibold pt-1.5">${idx + 1}.</span>
+            <input data-note-idx="${idx}" type="text" value="${escapeHtml(txt)}" class="flex-1 px-2 py-1 border border-slate-300 rounded-lg text-[11px]" />
+            <button data-del-note="${idx}" class="p-1 text-red-500 hover:bg-red-50 rounded">✕</button>
+          </div>
+        `).join("");
+
+        html += `
+          <div class="pt-2 border-t border-slate-200 space-y-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Judul Blok</label>
+              <input id="prop-notes-title" type="text" value="${escapeHtml(el.title || "Keterangan")}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-bold" />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-700">Daftar Poin Keterangan</span>
+              <button id="btn-add-note" class="px-2 py-1 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 text-[11px] font-semibold">+ Poin</button>
+            </div>
+            <div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+              ${itemsHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      panel.innerHTML = html;
+      lucide.createIcons();
+      attachPropertyListeners(el);
+    }
+
+    function attachPropertyListeners(el) {
+      const bindInput = (id, prop, isNum = false) => {
+        const inp = document.getElementById(id);
+        if (!inp) return;
+        inp.addEventListener("input", () => {
+          el[prop] = isNum ? parseFloat(inp.value) || 0 : inp.value;
+          renderAll();
+        });
+        inp.addEventListener("change", () => pushHistory());
+      };
+
+      // Listener Rotasi Komponen
+      const rotRange = document.getElementById("prop-rotation");
+      if (rotRange) {
+        rotRange.addEventListener("input", () => {
+          el.rotation = parseInt(rotRange.value, 10) || 0;
+          renderAll();
+        });
+        rotRange.addEventListener("change", () => pushHistory());
+      }
+      document.querySelectorAll("[data-rot-delta]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const delta = parseInt(btn.dataset.rotDelta, 10);
+          el.rotation = (((Number(el.rotation) || 0) + delta) % 360 + 360) % 360;
+          pushHistory();
+          renderAll();
+        });
+      });
+      document.querySelectorAll("[data-rot-set]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          el.rotation = parseInt(btn.dataset.rotSet, 10);
+          pushHistory();
+          renderAll();
+        });
+      });
+
+      bindInput("prop-label", "label");
+      bindInput("prop-badge", "badge");
+      bindInput("prop-meter-unit", "unit");
+      bindInput("prop-text", "text");
+      bindInput("prop-fontsize", "fontSize", true);
+      bindInput("prop-dim-val", "value");
+      bindInput("prop-dim-color", "color");
+      bindInput("prop-dim-side", "textSide");
+      bindInput("prop-dim-ticksize", "tickSize", true);
+      bindInput("prop-ls-com", "pinCom");
+      bindInput("prop-ls-nc", "pinNc");
+      bindInput("prop-ls-no", "pinNo");
+      bindInput("prop-width", "width", true);
+      bindInput("prop-height", "height", true);
+      bindInput("prop-strokewidth", "strokeWidth", true);
+      bindInput("prop-panel-header", "headerTitle");
+      bindInput("prop-notes-title", "title");
+
+      // Warna Lampu Indikator / Tombol Emergency Standalone
+      document.querySelectorAll("[data-lamp-color]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          el.color = btn.dataset.lampColor;
+          pushHistory();
+          renderAll();
+        });
+      });
+
+      // Kontrol Panjang & Garis Batas Garis Panah Ukur (dimV / dimH)
+      const updateDimLength = (newLen) => {
+        const cleanLen = Math.max(10, Math.round(newLen));
+        if (el.type === "dimV") {
+          const dir = el.y2 >= el.y1 ? 1 : -1;
+          el.y2 = el.y1 + dir * cleanLen;
+          el.x2 = el.x1;
+        } else if (el.type === "dimH") {
+          const dir = el.x2 >= el.x1 ? 1 : -1;
+          el.x2 = el.x1 + dir * cleanLen;
+          el.y2 = el.y1;
+        }
+        renderAll();
+      };
+      const dimLenRange = document.getElementById("prop-dim-len");
+      if (dimLenRange) {
+        dimLenRange.addEventListener("input", () => updateDimLength(parseFloat(dimLenRange.value) || 20));
+        dimLenRange.addEventListener("change", () => pushHistory());
+      }
+      const dimLenNum = document.getElementById("prop-dim-len-num");
+      if (dimLenNum) {
+        dimLenNum.addEventListener("input", () => updateDimLength(parseFloat(dimLenNum.value) || 20));
+        dimLenNum.addEventListener("change", () => pushHistory());
+      }
+      const dimTicksCb = document.getElementById("prop-dim-ticks");
+      if (dimTicksCb) {
+        dimTicksCb.addEventListener("change", () => {
+          el.showTicks = dimTicksCb.checked;
+          if (el.showTicks && !el.tickSize) el.tickSize = 14;
+          pushHistory();
+          renderAll();
+        });
+      }
+      const dimTickDashCb = document.getElementById("prop-dim-tickdash");
+      if (dimTickDashCb) {
+        dimTickDashCb.addEventListener("change", () => {
+          el.tickDashed = dimTickDashCb.checked;
+          pushHistory();
+          renderAll();
+        });
+      }
+
+      // Kontrol Box Push Button
+      document.querySelectorAll("[data-pb-count]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cnt = parseInt(btn.dataset.pbCount, 10);
+          el.buttonCount = cnt;
+          if (cnt === 2 && el.height < 64) el.height = 68;
+          if (cnt === 1 && el.height > 56) el.height = 46;
+          pushHistory();
+          renderAll();
+        });
+      });
+      const pbCol1 = document.getElementById("prop-pb-color1");
+      if (pbCol1) {
+        pbCol1.addEventListener("input", () => { el.buttonColor = pbCol1.value; renderAll(); });
+        pbCol1.addEventListener("change", () => pushHistory());
+      }
+      const pbCol2 = document.getElementById("prop-pb-color2");
+      if (pbCol2) {
+        pbCol2.addEventListener("input", () => { el.buttonColor2 = pbCol2.value; renderAll(); });
+        pbCol2.addEventListener("change", () => pushHistory());
+      }
+
+      // Kontrol Khusus Pipa Conduit
+      const btnPipeVert = document.getElementById("btn-pipe-vertical");
+      if (btnPipeVert) {
+        btnPipeVert.addEventListener("click", () => {
+          const len = Math.max(el.width, el.height);
+          const thick = Math.min(el.width, el.height);
+          const cx = el.x + el.width / 2;
+          const cy = el.y + el.height / 2;
+          el.width = thick;
+          el.height = len;
+          el.x = snapVal(cx - thick / 2);
+          el.y = snapVal(cy - len / 2);
+          el.rotation = 0;
+          pushHistory();
+          renderAll();
+          showToast("Pipa Conduit diatur Vertikal");
+        });
+      }
+
+      const btnPipeHoriz = document.getElementById("btn-pipe-horizontal");
+      if (btnPipeHoriz) {
+        btnPipeHoriz.addEventListener("click", () => {
+          const len = Math.max(el.width, el.height);
+          const thick = Math.min(el.width, el.height);
+          const cx = el.x + el.width / 2;
+          const cy = el.y + el.height / 2;
+          el.width = len;
+          el.height = thick;
+          el.x = snapVal(cx - len / 2);
+          el.y = snapVal(cy - thick / 2);
+          el.rotation = 0;
+          pushHistory();
+          renderAll();
+          showToast("Pipa Conduit diatur Horizontal");
+        });
+      }
+
+      const setPipeLength = (newLen) => {
+        const cleanLen = Math.max(10, Math.round(newLen));
+        const isHoriz = el.width > el.height;
+        if (isHoriz) {
+          el.width = cleanLen;
+        } else {
+          el.height = cleanLen;
+        }
+        renderAll();
+      };
+
+      const pipeLenRange = document.getElementById("prop-pipe-length-range");
+      if (pipeLenRange) {
+        pipeLenRange.addEventListener("input", () => setPipeLength(parseFloat(pipeLenRange.value) || 20));
+        pipeLenRange.addEventListener("change", () => pushHistory());
+      }
+
+      const pipeLenInp = document.getElementById("prop-pipe-length");
+      if (pipeLenInp) {
+        pipeLenInp.addEventListener("input", () => setPipeLength(parseFloat(pipeLenInp.value) || 20));
+        pipeLenInp.addEventListener("change", () => pushHistory());
+      }
+
+      const pipeThickInp = document.getElementById("prop-pipe-thick");
+      if (pipeThickInp) {
+        pipeThickInp.addEventListener("input", () => {
+          const cleanThick = Math.max(2, Math.round(parseFloat(pipeThickInp.value) || 8));
+          const isHoriz = el.width > el.height;
+          if (isHoriz) {
+            el.height = cleanThick;
+          } else {
+            el.width = cleanThick;
+          }
+          renderAll();
+        });
+        pipeThickInp.addEventListener("change", () => pushHistory());
+      }
+
+      const btnConvertBend = document.getElementById("btn-convert-pipe-bend");
+      if (btnConvertBend) {
+        btnConvertBend.addEventListener("click", () => {
+          const isHoriz = el.width > el.height;
+          const cx = Math.round(el.x + el.width / 2);
+          const cy = Math.round(el.y + el.height / 2);
+          const pts = isHoriz
+            ? [{ x: el.x, y: cy }, { x: cx, y: cy }, { x: el.x + el.width, y: cy }]
+            : [{ x: cx, y: el.y }, { x: cx, y: cy }, { x: cx, y: el.y + el.height }];
+          const idx = appState.elements.findIndex(item => item.id === el.id);
+          const newWire = {
+            id: el.id,
+            type: "wire",
+            points: pts,
+            strokeWidth: Math.max(3, Math.min(el.width, el.height)),
+            cornerRadius: 0,
+            color: el.fillColor || "#4a77b5"
+          };
+          if (idx !== -1) appState.elements[idx] = newWire;
+          pushHistory();
+          renderAll();
+          showToast("Pipa siap ditekuk — geser titik tengah pipa!");
+        });
+      }
+
+      // Warna Dasar Pintu Panel (Putih / Abu-abu / Kustom)
+      const btnDoorWhite = document.getElementById("btn-door-white");
+      if (btnDoorWhite) {
+        btnDoorWhite.addEventListener("click", () => {
+          el.fillColor = "#ffffff";
+          pushHistory();
+          renderAll();
+          showToast("Warna pintu panel diubah ke Putih");
+        });
+      }
+      const btnDoorGray = document.getElementById("btn-door-gray");
+      if (btnDoorGray) {
+        btnDoorGray.addEventListener("click", () => {
+          el.fillColor = "#9ca3af";
+          pushHistory();
+          renderAll();
+          showToast("Warna pintu panel diubah ke Abu-abu");
+        });
+      }
+      const propDoorColor = document.getElementById("prop-door-color");
+      if (propDoorColor) {
+        propDoorColor.addEventListener("input", () => {
+          el.fillColor = propDoorColor.value;
+          renderAll();
+        });
+        propDoorColor.addEventListener("change", () => pushHistory());
+      }
+
+      // Edit Sub-Komponen Pintu Panel
+      const subLabelInp = document.getElementById("sub-item-label");
+      const subBadgeInp = document.getElementById("sub-item-badge");
+      const subSublabelInp = document.getElementById("sub-item-sublabel");
+      if (el.type === "panelBox" && appState.selectedPanelItemId) {
+        const sub = (el.items || []).find(it => it.id === appState.selectedPanelItemId);
+        if (sub) {
+          if (subLabelInp) {
+            subLabelInp.addEventListener("input", () => { sub.label = subLabelInp.value; renderAll(); });
+            subLabelInp.addEventListener("change", () => pushHistory());
+          }
+          if (subBadgeInp) {
+            subBadgeInp.addEventListener("input", () => { sub.badge = subBadgeInp.value; renderAll(); });
+            subBadgeInp.addEventListener("change", () => pushHistory());
+          }
+          if (subSublabelInp) {
+            subSublabelInp.addEventListener("input", () => { sub.subLabel = subSublabelInp.value; renderAll(); });
+            subSublabelInp.addEventListener("change", () => pushHistory());
+          }
+          document.querySelectorAll("[data-sub-color]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              sub.color = btn.dataset.subColor;
+              pushHistory();
+              renderAll();
+            });
+          });
+          const btnDelSub = document.getElementById("btn-del-panel-item");
+          if (btnDelSub) {
+            btnDelSub.addEventListener("click", () => {
+              el.items = el.items.filter(it => it.id !== appState.selectedPanelItemId);
+              appState.selectedPanelItemId = null;
+              pushHistory();
+              renderAll();
+              showToast("Komponen pintu panel dihapus");
+            });
+          }
+        }
+      }
+
+      const boldCb = document.getElementById("prop-bold");
+      if (boldCb) {
+        boldCb.addEventListener("change", () => {
+          el.bold = boldCb.checked;
+          pushHistory();
+          renderAll();
+        });
+      }
+
+      const colorInp = document.getElementById("prop-fillcolor");
+      const colorHex = document.getElementById("prop-fillcolor-hex");
+      if (colorInp && colorHex) {
+        colorInp.addEventListener("input", () => {
+          el.fillColor = colorInp.value;
+          colorHex.value = colorInp.value;
+          renderAll();
+        });
+        colorInp.addEventListener("change", () => pushHistory());
+        colorHex.addEventListener("change", () => {
+          el.fillColor = colorHex.value;
+          pushHistory();
+          renderAll();
+        });
+      }
+
+      // Tambah Komponen Baru ke Pintu Panel
+      const btnAddPilot = document.getElementById("btn-add-pilot");
+      if (btnAddPilot) {
+        btnAddPilot.addEventListener("click", () => {
+          const newId = generateId("pi");
+          el.items.push({
+            id: newId,
+            kind: "pilot",
+            x: Math.round((el.width || 224) / 2),
+            y: Math.round((el.height || 365) / 2),
+            r: 13,
+            color: "green",
+            label: "H" + (el.items.length + 1),
+            subLabel: "",
+            badge: ""
+          });
+          appState.selectedPanelItemId = newId;
+          pushHistory();
+          renderAll();
+          showToast("Pilot lamp ditambahkan ke pintu panel");
+        });
+      }
+
+      const btnAddPushBtn = document.getElementById("btn-add-pushbtn");
+      if (btnAddPushBtn) {
+        btnAddPushBtn.addEventListener("click", () => {
+          const newId = generateId("pi");
+          el.items.push({
+            id: newId,
+            kind: "pushBtn",
+            x: Math.round((el.width || 224) / 2),
+            y: Math.round((el.height || 365) / 2) + 35,
+            r: 13,
+            color: "blue",
+            label: "PB" + (el.items.length + 1),
+            subLabel: "",
+            badge: "START"
+          });
+          appState.selectedPanelItemId = newId;
+          pushHistory();
+          renderAll();
+          showToast("Push button ditambahkan ke pintu panel");
+        });
+      }
+
+      const btnAddSelector = document.getElementById("btn-add-selector");
+      if (btnAddSelector) {
+        btnAddSelector.addEventListener("click", () => {
+          const newId = generateId("pi");
+          el.items.push({
+            id: newId,
+            kind: "selector",
+            x: Math.round((el.width || 224) / 2),
+            y: Math.round((el.height || 365) / 2),
+            size: 32,
+            label: "S-" + (40 + el.items.length),
+            subLabel: "(MANUAL - AUTO)"
+          });
+          appState.selectedPanelItemId = newId;
+          pushHistory();
+          renderAll();
+          showToast("Saklar selektor ditambahkan ke pintu panel");
+        });
+      }
+
+      const btnAddMeterPanel = document.getElementById("btn-add-meter-panel");
+      if (btnAddMeterPanel) {
+        btnAddMeterPanel.addEventListener("click", () => {
+          const newId = generateId("pi");
+          el.items.push({
+            id: newId,
+            kind: "meter",
+            x: Math.round((el.width || 224) / 2),
+            y: Math.round((el.height || 365) / 2) - 20,
+            size: 38,
+            unit: "V",
+            label: "VOLT",
+            subLabel: ""
+          });
+          appState.selectedPanelItemId = newId;
+          pushHistory();
+          renderAll();
+          showToast("Alat ukur panel ditambahkan ke pintu panel");
+        });
+      }
+
+      // Kontrol Jalur Pipa / Kabel (Sudut Siku / Lengkungan & Titik Belok)
+      const btnWireSharp = document.getElementById("btn-wire-sharp");
+      if (btnWireSharp) {
+        btnWireSharp.addEventListener("click", () => {
+          el.cornerRadius = 0;
+          pushHistory();
+          renderAll();
+          showToast("Sudut belokan pipa diatur Siku");
+        });
+      }
+      const btnWireCurved = document.getElementById("btn-wire-curved");
+      if (btnWireCurved) {
+        btnWireCurved.addEventListener("click", () => {
+          el.cornerRadius = (Number(el.cornerRadius) || 0) > 0 ? el.cornerRadius : 16;
+          pushHistory();
+          renderAll();
+          showToast("Sudut belokan pipa diatur Melengkung");
+        });
+      }
+      const wireRadiusInp = document.getElementById("prop-wire-radius");
+      if (wireRadiusInp) {
+        wireRadiusInp.addEventListener("input", () => {
+          el.cornerRadius = parseInt(wireRadiusInp.value, 10) || 0;
+          renderAll();
+        });
+        wireRadiusInp.addEventListener("change", () => pushHistory());
+      }
+      const wireColorInp = document.getElementById("prop-wire-color");
+      if (wireColorInp) {
+        wireColorInp.addEventListener("input", () => {
+          el.color = wireColorInp.value;
+          renderAll();
+        });
+        wireColorInp.addEventListener("change", () => pushHistory());
+      }
+
+      const btnAddWireMid = document.getElementById("btn-add-wire-mid");
+      if (btnAddWireMid) {
+        btnAddWireMid.addEventListener("click", () => {
+          el.points = insertBendAtLongestSegment(el.points);
+          pushHistory();
+          renderAll();
+          showToast("Titik belok ditambahkan di tengah ruas pipa");
+        });
+      }
+
+      const btnAddPt = document.getElementById("btn-add-wire-pt");
+      if (btnAddPt) {
+        btnAddPt.addEventListener("click", () => {
+          const last = el.points[el.points.length - 1];
+          el.points.push({ x: last.x + 50, y: last.y });
+          pushHistory();
+          renderAll();
+        });
+      }
+
+      const btnRemPt = document.getElementById("btn-rem-wire-pt");
+      if (btnRemPt) {
+        btnRemPt.addEventListener("click", () => {
+          if (el.points.length > 2) {
+            el.points.pop();
+            pushHistory();
+            renderAll();
+          }
+        });
+      }
+
+      if (el.type === "notesBox") {
+        document.querySelectorAll("[data-note-idx]").forEach(inp => {
+          inp.addEventListener("input", () => {
+            const idx = parseInt(inp.dataset.noteIdx, 10);
+            el.items[idx] = inp.value;
+            renderAll();
+          });
+          inp.addEventListener("change", () => pushHistory());
+        });
+
+        document.querySelectorAll("[data-del-note]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.dataset.delNote, 10);
+            el.items.splice(idx, 1);
+            pushHistory();
+            renderAll();
+          });
+        });
+
+        const btnAddNote = document.getElementById("btn-add-note");
+        if (btnAddNote) {
+          btnAddNote.addEventListener("click", () => {
+            el.items.push("Keterangan tambahan...");
+            pushHistory();
+            renderAll();
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // MENAMBAH KOMPONEN BARU DARI PALET
+    // =========================================================================
+    function addComponent(type) {
+      const cx = snapVal(CANVAS_WIDTH / 2);
+      const cy = snapVal(CANVAS_HEIGHT / 2);
+      const id = generateId(type);
+      let newEl = null;
+
+      switch (type) {
+        case "panelBox":
+          newEl = {
+            id, type: "panelBox", x: cx - 110, y: cy - 180, width: 224, height: 365,
+            borderColor: "#1f2937", fillColor: "#9ca3af",
+            headerTitle: "INDIKATOR PILOT LAMP R - S - T",
+            items: createDefaultPanelItems()
+          };
+          break;
+        case "mcbBox":
+          newEl = { id, type: "mcbBox", x: cx - 14, y: cy - 24, width: 28, height: 48, label: "MCB", fillColor: "#4a77b5", borderColor: "#1e293b" };
+          break;
+        case "conduitPipe":
+          newEl = { id, type: "conduitPipe", x: cx - 4, y: cy - 50, width: 8, height: 100, fillColor: "#4a77b5", borderColor: "#1e293b", label: "" };
+          break;
+        case "pushButtonBox":
+          newEl = { id, type: "pushButtonBox", x: cx - 22, y: cy - 22, width: 44, height: 44, label: "PB", fillColor: "#f8fafc", borderColor: "#1e293b", buttonColor: "#ef4444", buttonColor2: "#22c55e", buttonCount: 1 };
+          break;
+        case "wallDivider":
+          newEl = { id, type: "wallDivider", x1: cx, y1: 60, x2: cx, y2: 520, strokeWidth: 4, color: "#000000" };
+          break;
+        case "panelPilotLamp":
+          newEl = { id, type: "panelPilotLamp", x: cx - 18, y: cy - 18, width: 36, height: 36, color: "green", badge: "H1", label: "Indikator" };
+          break;
+        case "emergencyBtn":
+          newEl = { id, type: "emergencyBtn", x: cx - 20, y: cy - 20, width: 40, height: 40, color: "red", badge: "EMG", label: "S-42" };
+          break;
+        case "selectorSwitchStandalone":
+          newEl = { id, type: "selectorSwitchStandalone", x: cx - 21, y: cy - 21, width: 42, height: 42, label: "S-40" };
+          break;
+        case "voltMeter":
+          newEl = { id, type: "voltMeter", x: cx - 24, y: cy - 24, width: 48, height: 48, unit: "V", label: "Volt Meter" };
+          break;
+        case "ampereMeter":
+          newEl = { id, type: "ampereMeter", x: cx - 24, y: cy - 24, width: 48, height: 48, unit: "A", label: "Ampere Meter" };
+          break;
+        case "freqMeter":
+          newEl = { id, type: "freqMeter", x: cx - 24, y: cy - 24, width: 48, height: 48, unit: "Hz", label: "Frekuensi" };
+          break;
+        case "wattMeter":
+          newEl = { id, type: "wattMeter", x: cx - 24, y: cy - 24, width: 48, height: 48, unit: "W", label: "Watt Meter" };
+          break;
+        case "lamp":
+          newEl = { id, type: "lamp", x: cx, y: cy, radius: 18, label: "Lampu", fillColor: "#ffff00" };
+          break;
+        case "selcon":
+          newEl = { id, type: "selcon", x: cx, y: cy, radius: 10, label: "selcon", fillColor: "#4a77b5" };
+          break;
+        case "smartSwitch":
+          newEl = { id, type: "smartSwitch", x: cx - 21, y: cy - 23, width: 42, height: 46, label: "Smart", fillColor: "#4a77b5" };
+          break;
+        case "singleSwitch":
+          newEl = { id, type: "singleSwitch", x: cx - 20, y: cy - 22, width: 40, height: 44, label: "Saklar" };
+          break;
+        case "limitSwitch":
+          newEl = { id, type: "limitSwitch", x: cx - 32, y: cy - 27, width: 64, height: 54, label: "LS", pinCom: "COM", pinNc: "NC", pinNo: "NO", fillColor: "#f8fafc" };
+          break;
+        case "socket":
+          newEl = { id, type: "socket", x: cx - 21, y: cy - 23, width: 42, height: 46, label: "KK" };
+          break;
+        case "wire":
+        case "wireCorner":
+          newEl = { id, type: "wire", points: [{ x: cx - 80, y: cy }, { x: cx, y: cy }, { x: cx, y: cy + 80 }], strokeWidth: 2.5, cornerRadius: 0, color: "#000000" };
+          break;
+        case "wireCurved":
+          newEl = { id, type: "wire", points: [{ x: cx - 80, y: cy }, { x: cx, y: cy }, { x: cx, y: cy + 80 }], strokeWidth: 2.5, cornerRadius: 18, color: "#000000" };
+          break;
+        case "dashedRed":
+          newEl = { id, type: "guideLine", x1: cx, y1: cy - 60, x2: cx, y2: cy + 60, color: "#c53030", dashed: true, arrowEnd: false };
+          break;
+        case "dashedGreen":
+          newEl = { id, type: "guideLine", x1: cx - 70, y1: cy, x2: cx + 70, y2: cy, color: "#2f855a", dashed: true, arrowEnd: true };
+          break;
+        case "floorLine":
+          newEl = { id, type: "floorLine", x1: cx - 150, y1: cy, x2: cx + 150, y2: cy, label: "Lantai", strokeWidth: 3, color: "#000000" };
+          break;
+        case "dimV":
+          newEl = { id, type: "dimV", x1: cx, y1: cy - 50, x2: cx, y2: cy + 50, value: "30", color: "red", textSide: "right", showTicks: true, tickSize: 14, tickDashed: true };
+          break;
+        case "dimH":
+          newEl = { id, type: "dimH", x1: cx - 50, y1: cy, x2: cx + 50, y2: cy, value: "20", color: "blue", showTicks: true, tickSize: 14, tickDashed: true };
+          break;
+        case "textNote":
+          newEl = { id, type: "textNote", x: cx, y: cy, text: "Label Baru", fontSize: 15, bold: false, color: "#111827" };
+          break;
+        case "notesBox":
+          newEl = { id, type: "notesBox", x: cx - 120, y: cy - 40, title: "Keterangan", fontSize: 13, color: "#111827", items: ["Catatan instalasi 1", "Catatan instalasi 2"] };
+          break;
+      }
+
+      if (newEl) {
+        appState.elements.push(newEl);
+        appState.selectedId = newEl.id;
+        appState.selectedPanelItemId = null;
+        appState.showRightPanel = true;
+        pushHistory();
+        renderAll();
+        showToast("Komponen ditambahkan ke kanvas");
+      }
+    }
+
+    // =========================================================================
+    // EKSPOR GAMBAR PNG, SVG, & SIMPAN / BUKA JSON
+    // =========================================================================
+    function getCleanSvgString() {
+      const clone = svgEl.cloneNode(true);
+      const selLayer = clone.querySelector("#layer-selection");
+      if (selLayer) selLayer.remove();
+      const grdLayer = clone.querySelector("#layer-grid");
+      if (grdLayer) grdLayer.remove();
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      return new XMLSerializer().serializeToString(clone);
+    }
+
+    function exportSvg() {
+      const svgString = getCleanSvgString();
+      const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "diagram-instalasi-panel.svg";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("File SVG berhasil diunduh");
+    }
+
+    function exportPng() {
+      const svgString = getCleanSvgString();
+      const img = new Image();
+      const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+
+      img.onload = () => {
+        const scale = 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = CANVAS_WIDTH * scale;
+        canvas.height = CANVAS_HEIGHT * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+
+        canvas.toBlob((blob) => {
+          const pngUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = pngUrl;
+          a.download = "diagram-instalasi-panel.png";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(pngUrl);
+          showToast("Gambar PNG resolusi tinggi berhasil diunduh");
+        }, "image/png");
+      };
+      img.src = url;
+    }
+
+    function exportJson() {
+      const dataStr = JSON.stringify({ version: "1.6", elements: appState.elements }, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "proyek-elektroplan.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Proyek JSON tersimpan");
+    }
+
+    // =========================================================================
+    // EVENT LISTENER TOOLBAR & KEYBOARD SHORTCUTS
+    // =========================================================================
+    function updateToolbarButtons() {
+      const btnGrid = document.getElementById("btn-grid");
+      const btnSnap = document.getElementById("btn-snap");
+      const btnHint = document.getElementById("btn-toggle-hint");
+      const btnLeft = document.getElementById("btn-toggle-left");
+      const btnRight = document.getElementById("btn-toggle-right");
+      const leftSidebar = document.getElementById("left-sidebar");
+      const rightSidebar = document.getElementById("right-sidebar");
+      const hintBar = document.getElementById("canvas-hint-bar");
+
+      if (leftSidebar) {
+        if (appState.showLeftPanel) {
+          leftSidebar.classList.remove("hidden");
+        } else {
+          leftSidebar.classList.add("hidden");
+        }
+      }
+
+      if (rightSidebar) {
+        if (appState.showRightPanel) {
+          rightSidebar.classList.remove("hidden");
+        } else {
+          rightSidebar.classList.add("hidden");
+        }
+      }
+
+      if (hintBar) {
+        if (appState.showHintBar) {
+          hintBar.classList.remove("hidden");
+          hintBar.classList.add("sm:flex");
+        } else {
+          hintBar.classList.add("hidden");
+          hintBar.classList.remove("sm:flex");
+        }
+      }
+
+      if (btnLeft) {
+        btnLeft.className = appState.showLeftPanel
+          ? "px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition"
+          : "px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-50 transition";
+      }
+
+      if (btnRight) {
+        btnRight.className = appState.showRightPanel
+          ? "px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition"
+          : "px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-50 transition";
+      }
+
+      if (btnGrid) {
+        btnGrid.className = appState.showGrid
+          ? "px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition"
+          : "px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-50 transition";
+      }
+
+      if (btnSnap) {
+        btnSnap.className = appState.snapToGrid
+          ? "px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition"
+          : "px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-50 transition";
+      }
+
+      if (btnHint) {
+        btnHint.className = appState.showHintBar
+          ? "px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-medium flex items-center gap-1.5 hover:bg-blue-100 transition"
+          : "px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-50 transition";
+      }
+
+      const zoomLabel = document.getElementById("zoom-label");
+      const svgCont = document.getElementById("svg-container");
+      if (zoomLabel) zoomLabel.textContent = `${Math.round(appState.zoom * 100)}%`;
+      if (svgCont) svgCont.style.transform = `scale(${appState.zoom})`;
+    }
+
+    document.getElementById("btn-toggle-left").addEventListener("click", () => {
+      appState.showLeftPanel = !appState.showLeftPanel;
+      updateToolbarButtons();
+    });
+    document.getElementById("btn-close-left").addEventListener("click", () => {
+      appState.showLeftPanel = false;
+      updateToolbarButtons();
+    });
+
+    document.getElementById("btn-toggle-right").addEventListener("click", () => {
+      appState.showRightPanel = !appState.showRightPanel;
+      updateToolbarButtons();
+    });
+    document.getElementById("btn-close-right").addEventListener("click", () => {
+      appState.showRightPanel = false;
+      updateToolbarButtons();
+    });
+
+    document.getElementById("btn-undo").addEventListener("click", undo);
+    document.getElementById("btn-redo").addEventListener("click", redo);
+
+    document.getElementById("btn-grid").addEventListener("click", () => {
+      appState.showGrid = !appState.showGrid;
+      renderAll();
+    });
+
+    document.getElementById("btn-snap").addEventListener("click", () => {
+      appState.snapToGrid = !appState.snapToGrid;
+      updateToolbarButtons();
+      showToast(appState.snapToGrid ? "Snap ke Grid aktif" : "Snap ke Grid nonaktif");
+    });
+
+    document.getElementById("btn-toggle-hint").addEventListener("click", () => {
+      appState.showHintBar = !appState.showHintBar;
+      updateToolbarButtons();
+    });
+
+    document.getElementById("btn-close-hint").addEventListener("click", () => {
+      appState.showHintBar = false;
+      updateToolbarButtons();
+    });
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      appState.zoom = Math.min(1.6, +(appState.zoom + 0.1).toFixed(1));
+      updateToolbarButtons();
+    });
+
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      appState.zoom = Math.max(0.5, +(appState.zoom - 0.1).toFixed(1));
+      updateToolbarButtons();
+    });
+
+    document.getElementById("btn-load-template").addEventListener("click", () => {
+      appState.elements = createReferenceTemplate();
+      appState.selectedId = null;
+      appState.selectedPanelItemId = null;
+      pushHistory();
+      renderAll();
+      showToast("Template Standar LKS dimuat");
+    });
+
+    document.getElementById("btn-clear-canvas").addEventListener("click", () => {
+      appState.elements = [];
+      appState.selectedId = null;
+      appState.selectedPanelItemId = null;
+      pushHistory();
+      renderAll();
+      showToast("Kanvas dikosongkan");
+    });
+
+    document.getElementById("btn-export-png").addEventListener("click", exportPng);
+    document.getElementById("btn-export-svg").addEventListener("click", exportSvg);
+    document.getElementById("btn-export-json").addEventListener("click", exportJson);
+
+    document.getElementById("btn-import-json").addEventListener("click", () => {
+      document.getElementById("input-import-json").click();
+    });
+
+    document.getElementById("input-import-json").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.elements)) {
+            appState.elements = parsed.elements;
+            appState.selectedId = null;
+            appState.selectedPanelItemId = null;
+            pushHistory();
+            renderAll();
+            showToast("File proyek berhasil dimuat");
+          } else {
+            showToast("Format file JSON tidak valid");
+          }
+        } catch (err) {
+          showToast("Gagal membaca file JSON");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Aksi Seleksi (Duplikat, Bawa ke Depan, Hapus)
+    document.getElementById("btn-duplicate").addEventListener("click", () => {
+      const el = appState.elements.find(item => item.id === appState.selectedId);
+      if (!el) return;
+      const copy = cloneElements([el])[0];
+      copy.id = generateId(el.type);
+      if ("x" in copy) { copy.x += 20; copy.y += 20; }
+      else if ("x1" in copy) { copy.x1 += 20; copy.y1 += 20; copy.x2 += 20; copy.y2 += 20; }
+      else if (copy.points) { copy.points = copy.points.map(p => ({ x: p.x + 20, y: p.y + 20 })); }
+      appState.elements.push(copy);
+      appState.selectedId = copy.id;
+      appState.selectedPanelItemId = null;
+      pushHistory();
+      renderAll();
+      showToast("Komponen diduplikasi");
+    });
+
+    document.getElementById("btn-bring-front").addEventListener("click", () => {
+      const idx = appState.elements.findIndex(item => item.id === appState.selectedId);
+      if (idx === -1) return;
+      const [item] = appState.elements.splice(idx, 1);
+      appState.elements.push(item);
+      pushHistory();
+      renderAll();
+      showToast("Dipindahkan ke lapisan terdepan");
+    });
+
+    document.getElementById("btn-delete").addEventListener("click", () => {
+      if (!appState.selectedId) return;
+      appState.elements = appState.elements.filter(item => item.id !== appState.selectedId);
+      appState.selectedId = null;
+      appState.selectedPanelItemId = null;
+      pushHistory();
+      renderAll();
+      showToast("Elemen dihapus");
+    });
+
+    // Palet Komponen Kiri
+    document.querySelectorAll("[data-add]").forEach(btn => {
+      btn.addEventListener("click", () => addComponent(btn.dataset.add));
+    });
+
+    // Pintasan Keyboard
+    window.addEventListener("keydown", (e) => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        if (e.key === "Escape") closeQuickEditModal();
+        return;
+      }
+
+      if (e.key === "Escape") {
+        closeQuickEditModal();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo(); else undo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        if (appState.selectedId) {
+          e.preventDefault();
+          document.getElementById("btn-delete").click();
+        }
+      }
+    });
+
+    // =========================================================================
+    // INISIALISASI APLIKASI
+    // =========================================================================
+    window.onload = function () {
+      lucide.createIcons();
+      appState.elements = createReferenceTemplate();
+      pushHistory();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
