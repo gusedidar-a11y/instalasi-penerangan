@@ -123,6 +123,18 @@
         <span class="hidden md:inline">Petunjuk</span>
       </button>
 
+      <button id="btn-connect" title="Mode Hubungkan: klik saklar lalu klik lampu (atau sebaliknya) untuk mengaitkan, lampu menyala mengikuti saklar" class="px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 text-violet-700 text-xs font-medium flex items-center gap-1.5 hover:bg-violet-100 transition">
+        <i data-lucide="link" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Hubungkan</span>
+      </button>
+
+      <div class="h-5 w-px bg-slate-200 mx-1"></div>
+
+      <button id="btn-toggle-sim" title="Mode Simulasi: klik saklar untuk ON/OFF, lampu menyala mengikuti saklar" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-50 transition">
+        <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Simulasi</span>
+      </button>
+
       <div class="h-5 w-px bg-slate-200 mx-1"></div>
 
       <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
@@ -444,6 +456,20 @@
               <span class="text-[11px] font-medium text-slate-700 leading-tight">Saklar Tarik</span>
             </button>
 
+            <button data-add="saklarSmart" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Saklar Smart (Ganda)</span>
+            </button>
+
+            <button data-add="singleSwitch" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
+              <div class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center group-hover:scale-105 transition">
+                <i data-lucide="toggle-left" class="w-4 h-4"></i>
+              </div>
+              <span class="text-[11px] font-medium text-slate-700 leading-tight">Saklar Tunggal</span>
+            </button>
+
             <button data-add="sensorPIR" class="palette-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition text-center gap-1 group">
               <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center group-hover:scale-105 transition">
                 <i data-lucide="radar" class="w-4 h-4"></i>
@@ -660,6 +686,13 @@
               <stop offset="55%" stop-color="#6b7280" />
               <stop offset="100%" stop-color="#3f444a" />
             </radialGradient>
+            <!-- Gradien pelat bezel krom/silver (lebih terang dari body-grad gelap) —
+                 untuk sub-komponen panel gaya referensi (pelat logam persegi terang). -->
+            <linearGradient id="chrome-plate-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#e5e7eb" />
+              <stop offset="45%" stop-color="#cbd5e1" />
+              <stop offset="100%" stop-color="#94a3b8" />
+            </linearGradient>
             <radialGradient id="emo-red-dome-grad" cx="32%" cy="26%" r="80%">
               <stop offset="0%" stop-color="#fecaca" />
               <stop offset="18%" stop-color="#f87171" />
@@ -688,6 +721,21 @@
               <stop offset="78%" stop-color="#1d4ed8" />
               <stop offset="100%" stop-color="#1e3a8a" />
             </radialGradient>
+            <!-- Glow untuk lampu hidup saat mode simulasi -->
+            <filter id="lamp-glow" x="-80%" y="-80%" width="260%" height="260%">
+              <feGaussianBlur stdDeviation="2.4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <!-- Halo cahaya di sekitar lampu hidup -->
+            <radialGradient id="lamp-halo-grad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(255,235,150,0.85)" />
+              <stop offset="45%" stop-color="rgba(255,210,90,0.35)" />
+              <stop offset="100%" stop-color="rgba(255,200,80,0)" />
+            </radialGradient>
           </defs>
 
           <!-- Layer Grid Latar Belakang -->
@@ -707,6 +755,24 @@
         <span>•</span>
         <span><strong class="text-slate-800">Del:</strong> Hapus</span>
         <button id="btn-close-hint" title="Sembunyikan Petunjuk" class="ml-1 p-0.5 rounded hover:bg-slate-200/80 text-slate-400 hover:text-slate-700 transition">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Banner Mode Simulasi -->
+      <div id="sim-banner" class="no-print hidden absolute top-3 left-1/2 -translate-x-1/2 bg-emerald-500/95 text-white rounded-xl px-4 py-2 text-xs font-medium shadow-lg flex items-center gap-2 z-20">
+        <i data-lucide="power" class="w-4 h-4"></i>
+        <span class="font-bold">MODE SIMULASI AKTIF</span>
+        <span class="opacity-90">— Klik saklar untuk ON/OFF. <span data-sim-count>0</span> saklar ON.</span>
+        <button id="btn-exit-sim" title="Keluar dari Mode Simulasi" class="ml-2 p-0.5 rounded hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <div id="connect-banner" class="no-print hidden absolute top-3 left-1/2 -translate-x-1/2 bg-violet-500/95 text-white rounded-xl px-4 py-2 text-xs font-medium shadow-lg flex items-center gap-2 z-20">
+        <i data-lucide="link" class="w-4 h-4"></i>
+        <span class="font-bold">MODE HUBUNGKAN</span>
+        <span data-connect-step class="opacity-95">1. Klik SAKLAR atau LAMPU sebagai titik awal</span>
+        <button id="btn-exit-connect" title="Keluar dari Mode Hubungkan" class="ml-2 p-0.5 rounded hover:bg-white/20 transition">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
@@ -780,7 +846,12 @@
       showHintBar: true,
       showLeftPanel: true,
       showRightPanel: true,
-      zoom: 1
+      zoom: 1,
+      simMode: false,
+      simState: {},  // { [switchId]: true|false }  — ON/OFF tiap saklar saat mode simulasi
+      // Mode Hubungkan: klik dua komponen (saklar↔lampu) untuk membuat relasi controlledBy
+      connectMode: false,
+      connectSource: null   // { elId, subId|null, kind: "switch"|"lamp", label }
     };
 
     let historyStack = [];
@@ -936,8 +1007,9 @@
         case "panelBox":
         case "mcbBox":
         case "pushButtonBox":
-        case "smartSwitch":
-        case "singleSwitch":
+    case "smartSwitch":
+    case "saklarSmart":
+    case "singleSwitch":
         case "socket":
         case "socketGround":
         case "limitSwitch":
@@ -1029,23 +1101,292 @@
       }
     }
 
+    // --- Helper: gambar BEZEL PERSEGI KROM + legend plate untuk sub-komponen panel ---
+    // Mengikuti gaya referensi (pelat besi krom persegi + plate label putih + kepala jamur).
+    // ctx = { ig, cx, cy, sz, color, badge, pressed, glowColor, accentStroke }
+    //   sz         : lebar/tinggi bezel persegi (default 32)
+    //   color      : warna dome jamur ("red"/"yellow"/"green"/"blue")
+    //   badge      : teks legend plate atas (mis. "KT"/"EMG"/"I-O")
+    //   pressed    : true jika ditekan ON → kepala turun + glow ring
+    //   glowColor  : warna ring glow saat pressed (mis. "#16a34a" hijau / "#dc2626" merah)
+    //   accentStroke : warna stroke bezel saat aktif (opsional, mis. hijau untuk selector ON)
+    // Mengembalikan jari-jari dome (untuk dipakai selektor yang menumpuk tuas di atasnya).
+    function drawPanelMushroomItem(ctx) {
+      const ig = ctx.ig;
+      const cx = ctx.cx, cy = ctx.cy;
+      const sz = ctx.sz || 32;
+      const color = ctx.color || "red";
+      const badge = ctx.badge || "";
+      const pressed = !!ctx.pressed;
+      const glowColor = ctx.glowColor || "#16a34a";
+      const accentStroke = ctx.accentStroke || null;
+      const half = sz / 2;
+      // Zona layout: dome di atas (40% atas), legend plate putih di bawah (sisanya)
+      const plateH = Math.max(8, sz * 0.26);
+      const plateY = cy + half - plateH - 1.5;
+      const domeZoneH = (plateY - (cy - half)) ;        // tinggi zona dome
+      const domeCy = cy - half + domeZoneH / 2 - 1;     // pusat dome di zona atas
+      const domeR = Math.min(domeZoneH, sz) * 0.34;
+      // Bezel persegi KROM/SILVER (rounded rect) — pelat logam terang sesuai referensi
+      ig.appendChild(createSvgEl("rect", {
+        x: cx - half, y: cy - half, width: sz, height: sz,
+        rx: sz * 0.12,
+        fill: "url(#chrome-plate-grad)",
+        stroke: accentStroke || "#475569", "stroke-width": accentStroke ? 1.6 : 1.0
+      }));
+      // Inset inner border (detail molding tipis)
+      ig.appendChild(createSvgEl("rect", {
+        x: cx - half + 1.5, y: cy - half + 1.5, width: sz - 3, height: sz - 3,
+        rx: sz * 0.1,
+        fill: "none", stroke: "#64748b", "stroke-width": 0.4
+      }));
+      // Legend plate putih di BAWAH bezel (terpisah dari dome, sesuai referensi)
+      if (badge) {
+        const lpW = sz * 0.84;
+        const lpX = cx - lpW / 2;
+        ig.appendChild(createSvgEl("rect", {
+          x: lpX, y: plateY, width: lpW, height: plateH,
+          rx: 1.2, fill: "#ffffff", stroke: "#1e293b", "stroke-width": 0.6
+        }));
+        const lpTxt = createSvgEl("text", {
+          x: cx, y: plateY + plateH - 2, "text-anchor": "middle",
+          "font-size": Math.max(5.5, sz * 0.2), "font-weight": "800", fill: "#0f172a"
+        });
+        lpTxt.textContent = badge;
+        ig.appendChild(lpTxt);
+      }
+      // Halo glow + ring saat pressed (indikator aktif) — di sekitar dome
+      if (pressed) {
+        ig.appendChild(createSvgEl("circle", {
+          cx: cx, cy: domeCy, r: domeR + 5,
+          fill: "url(#lamp-halo-grad)"
+        }));
+        ig.appendChild(createSvgEl("circle", {
+          cx: cx, cy: domeCy, r: domeR + 3,
+          fill: "none", stroke: glowColor, "stroke-width": 1.5
+        }));
+      }
+      // Collar logam (ring) di sekeliling kepala jamur
+      ig.appendChild(createSvgEl("circle", {
+        cx: cx, cy: domeCy, r: domeR + 2,
+        fill: "url(#emo-collar-grad)", stroke: "#0f172a", "stroke-width": 0.8
+      }));
+      // Dark ring (gap antara collar dan kepala jamur)
+      ig.appendChild(createSvgEl("circle", {
+        cx: cx, cy: domeCy, r: domeR + 0.7,
+        fill: getMushroomDarkGap(color)
+      }));
+      // Kepala jamur — turun saat tertekan (efek tekan)
+      const headCy = pressed ? domeCy + 1.0 : domeCy - 0.5;
+      ig.appendChild(createSvgEl("circle", {
+        cx: cx, cy: headCy, r: domeR,
+        fill: getMushroomDomeFill(color),
+        stroke: getMushroomRim(color), "stroke-width": 0.6
+      }));
+      // Rim gelap halus
+      ig.appendChild(createSvgEl("circle", {
+        cx: cx, cy: headCy, r: domeR - 0.3,
+        fill: "none", stroke: getMushroomRim(color), "stroke-width": 0.6
+      }));
+      // Highlight glossy kiri-atas
+      ig.appendChild(createSvgEl("ellipse", {
+        cx: cx - domeR * 0.34, cy: headCy - domeR * 0.38, rx: domeR * 0.44, ry: domeR * 0.26,
+        fill: "rgba(255,255,255,0.6)"
+      }));
+      ig.appendChild(createSvgEl("ellipse", {
+        cx: cx - domeR * 0.14, cy: headCy - domeR * 0.5, rx: domeR * 0.16, ry: domeR * 0.1,
+        fill: "rgba(255,255,255,0.85)"
+      }));
+      // Bayangan dome kanan-bawah
+      ig.appendChild(createSvgEl("path", {
+        d: `M ${cx + domeR * 0.55} ${headCy - domeR * 0.5} A ${domeR} ${domeR} 0 0 1 ${cx + domeR * 0.55} ${headCy + domeR * 0.5} A ${domeR * 0.8} ${domeR * 0.8} 0 0 0 ${cx + domeR * 0.55} ${headCy - domeR * 0.5} Z`,
+        fill: "rgba(0,0,0,0.22)"
+      }));
+      return domeR;
+    }
+
+    // =========================================================================
+    // SIMULASI: saklar ON/OFF → lampu menyala
+    // =========================================================================
+    // Jenis elemen yang berfungsi sebagai saklar (bisa di-toggle di mode simulasi)
+    const SWITCH_TYPES = ["switchSeries", "switchHotel", "switchCross", "switchDimmer", "switchPull", "selectorSwitchStandalone", "saklarSmart", "singleSwitch", "selcon"];
+    function isSwitchType(t) { return SWITCH_TYPES.includes(t); }
+    // Sub-komponen panel yang berfungsi sebagai saklar: selector, pushBtn, dan emergency (ES)
+    function isSwitchSubKind(k) { return k === "selector" || k === "pushBtn" || k === "emergency"; }
+    // Saklar yang punya beberapa tuas independen (per-lever state)
+    const MULTI_LEVER_TYPES = ["saklarSmart"];
+    function isMultiLeverType(t) { return MULTI_LEVER_TYPES.includes(t); }
+
+    // Apakah saklar (elemen top-level atau sub-komponen) sedang ON?
+    function simSwitchOn(switchKey) {
+      return !!appState.simState[switchKey];
+    }
+    // Kunci unik untuk saklar: elemen top-level pakai id-nya; sub-komponen pakai "panelId|itemId"
+    function switchKey(el, subItem) {
+      return subItem ? (el.id + "|" + subItem.id) : el.id;
+    }
+    // Kunci per-tuas untuk saklar multi-lever: "elId#leverIdx"
+    function leverKey(el, idx) { return el.id + "#" + idx; }
+
+    // --- Gating prasyarat daya untuk tombol panel (pushBtn) ---
+    // Dalam skema baru, lampu fase R, S, T MENYALA DEFAULT saat simulasi aktif.
+    // Fase hanya PADAM jika rangkaian diputus (cutoff: tombol Emergency ATAU Selektor OFF).
+    // Fase R/S/T = pilot lamp di panel yang ditandai isPhase:true.
+    function getPhaseKeys(panelEl) {
+      if (!panelEl || panelEl.type !== "panelBox" || !panelEl.items) return [];
+      return panelEl.items
+        .filter(it => it.kind === "pilot" && it.isPhase)
+        .map(it => ({ key: panelEl.id + "|" + it.id, item: it }));
+    }
+    function phasesLit(panelEl) {
+      if (!appState.simMode) return true;
+      // Fase padam hanya jika rangkaian diputus (emergency ON atau selector OFF)
+      return !cutoffActive(panelEl);
+    }
+
+    // --- Pemutus rangkaian (cutoff) ---
+    // Rangkaian panel DIPUTUS (semua lampu panel mati, tombol push terkunci) jika:
+    //   - Tombol Emergency (ES) ditekan ON, ATAU
+    //   - Selektor (S-40) dalam posisi OFF (tidak di-toggle ON).
+    // Saat cutoff: fase R/S/T padam, lampu tanda H1/H2/H3 padam, pushBtn tidak bisa ditekan.
+    function cutoffActive(panelEl) {
+      if (!appState.simMode || !panelEl || panelEl.type !== "panelBox" || !panelEl.items) return false;
+      // Emergency: ditekan → cutoff
+      for (const it of panelEl.items) {
+        if (it.kind === "emergency" && simSwitchOn(panelEl.id + "|" + it.id)) return true;
+      }
+      // Selektor: jika ada selektor dan TIDAK ON → cutoff (default OFF = rangkaian terputus).
+      // Selektor harus sengaja dinyalakan agar rangkaian hidup.
+      for (const it of panelEl.items) {
+        if (it.kind === "selector" && !simSwitchOn(panelEl.id + "|" + it.id)) return true;
+      }
+      return false;
+    }
+    // Alias untukEmergency aktif (dipertahankan untuk kompatibilitas render lama yang mengecek
+    // apakah tombol darurat sedang ditekan — sekarang setara cutoffActive).
+    function emergencyActive(panelEl) {
+      if (!appState.simMode || !panelEl || panelEl.type !== "panelBox" || !panelEl.items) return false;
+      for (const it of panelEl.items) {
+        if (it.kind === "emergency" && simSwitchOn(panelEl.id + "|" + it.id)) return true;
+      }
+      return false;
+    }
+    // Cari panel pemilik sebuah lampu (elemen top-level atau sub-komponen panel)
+    function findOwnerPanel(el, subItem) {
+      // Sub-komponen panel: pemiliknya jelas
+      if (subItem) return el;
+      // Lampu/elemen top-level: cari panel yang mengandung saklar yang mengendalikannya
+      const cb = el && el.controlledBy;
+      if (!cb) return null;
+      const firstKey = String(cb).split(",")[0].trim();
+      const panelId = firstKey.split("|")[0].split("#")[0];
+      return appState.elements.find(e => e.id === panelId && e.type === "panelBox") || null;
+    }
+
+    // Apakah sebuah lampu (elemen/sub-komponen) sedang menyala di mode simulasi?
+    // Aturan: jika TIDAK mode simulasi → selalu dianggap hidup (tampil normal).
+    //         Jika mode simulasi → hidup hanya jika ada saklar pengendali yang ON,
+    //         atau jika lampu tidak punya pengendali (lampu independen, mis. lampu biasa) → hidup.
+    // controlledBy bisa berisi beberapa kunci dipisah koma (OR): menyala jika salah satu ON.
+    // Override: jika tombol Emergency (ES) aktif di panel pemilik → SEMUA lampu panel MATI.
+    function lampIsLit(el, subItem) {
+      if (!appState.simMode) return true;
+      // Lampu fase R/S/T (isPhase): menyala DEFAULT saat sim, padam hanya saat cutoff.
+      // Tidak lagi bergantung pada controlledBy selektor — fase adalah penanda daya utama.
+      if (subItem && subItem.isPhase) {
+        const ownerPanel = findOwnerPanel(el, subItem);
+        if (ownerPanel && ownerPanel === el) {
+          // subItem adalah pilot fase milik panel el itu sendiri
+          return !cutoffActive(el);
+        }
+      }
+      // Cutoff override: jika rangkaian panel terputus (emergency ON / selector OFF),
+      // SEMUA lampu milik panel (pilot tanda + lampu yang dikendalikan panel) MATI.
+      const ownerPanel = findOwnerPanel(el, subItem);
+      if (ownerPanel && cutoffActive(ownerPanel)) {
+        return false;
+      }
+      const controlledBy = subItem ? subItem.controlledBy : el.controlledBy;
+      if (!controlledBy) return true;             // tidak diatur saklar → selalu hidup
+      const keys = String(controlledBy).split(",").map(s => s.trim()).filter(Boolean);
+      return keys.some(k => simSwitchOn(k));
+    }
+
+    // Daftar pilihan saklar yang tersedia (untuk dropdown "Dikendalikan oleh")
+    // Daftar saklar yang VALID untuk lampu yang sedang dipilih (excludeEl/excludeSubId).
+    // Aturan scope diterapkan: pilot lamp di dalam panel hanya boleh dikendalikan tombol
+    // di panel yang sama; lampu instalasi (top-level) hanya oleh saklar instalasi (top-level).
+    function getSwitchOptions(excludeEl, excludeSubId) {
+      // Tentukan scope lampu yang dipilih
+      //   - lampu top-level (excludeEl.type === "lamp")         → scope instalasi
+      //   - pilot sub-komponen (excludeSubId != null)            → scope panel (excludeEl = panelBox)
+      const isLampSub = !!excludeSubId;
+      const lampScope = isLampSub ? "panel" : "instalasi";
+      const lampPanelId = isLampSub ? (excludeEl && excludeEl.id) : null;
+      const opts = [];
+      for (const e of appState.elements) {
+        // Skip elemen yang sama HANYA untuk lampu top-level (instalasi).
+        // Untuk pilot sub-komponen panel, panel pemilik TIDAK di-skip karena tombol
+        // & pilot berada di panel yang sama — hanya sub-item lampu itu sendiri yang
+        // di-exclude (ditangani di cabang panelBox di bawah).
+        if (e === excludeEl && !isLampSub) continue;
+        if (isSwitchType(e.type)) {
+          // Saklar instalasi (top-level) hanya untuk lampu instalasi
+          if (lampScope === "instalasi") {
+            if (isMultiLeverType(e.type) && (e.count || 1) > 1) {
+              const cnt = e.count || 2;
+              for (let i = 0; i < cnt; i++) {
+                opts.push({ key: leverKey(e, i), label: (e.label || "Smart") + " — Tuas " + (i + 1) });
+              }
+            } else if (isMultiLeverType(e.type)) {
+              opts.push({ key: leverKey(e, 0), label: (e.label || "Smart") + " (saklar)" });
+            } else {
+              opts.push({ key: e.id, label: (e.label || e.type) + " (saklar)" });
+            }
+          }
+          // saklar instalasi TIDAK ditampilkan untuk pilot lamp panel (scope beda)
+        } else if (e.type === "panelBox" && e.items) {
+          // Tombol di panel hanya valid untuk pilot lamp DI PANEL YANG SAMA
+          if (lampScope === "panel" && e.id === lampPanelId) {
+            for (const it of e.items) {
+              if (isSwitchSubKind(it.kind) && !(e === excludeEl && it.id === excludeSubId)) {
+                opts.push({ key: e.id + "|" + it.id, label: (it.label || it.kind) + " (panel: " + (e.headerTitle || "panel") + ")" });
+              }
+            }
+          }
+        }
+      }
+      return opts;
+    }
+
     function createDefaultPanelItems() {
       return [
-        { id: "pi_r", kind: "pilot", x: 52, y: 66, r: 13, color: "red", label: "R", subLabel: "", badge: "" },
-        { id: "pi_s", kind: "pilot", x: 112, y: 66, r: 13, color: "yellow", label: "S", subLabel: "", badge: "" },
-        { id: "pi_t", kind: "pilot", x: 172, y: 66, r: 13, color: "green", label: "T", subLabel: "", badge: "" },
+        // Fase R, S, T — pilot lamp penanda datangnya daya fase.
+        // Menyala DEFAULT saat Mode Simulasi aktif. Padam hanya jika rangkaian diputus
+        // (tombol Emergency ditekan, atau Selektor S-40 dalam posisi OFF). Tidak perlu
+        // controlledBy karena fase = indikator daya utama.
+        { id: "pi_r", kind: "pilot", x: 52, y: 66, r: 13, color: "red", label: "R", subLabel: "", badge: "", isPhase: true },
+        { id: "pi_s", kind: "pilot", x: 112, y: 66, r: 13, color: "yellow", label: "S", subLabel: "", badge: "", isPhase: true },
+        { id: "pi_t", kind: "pilot", x: 172, y: 66, r: 13, color: "green", label: "T", subLabel: "", badge: "", isPhase: true },
 
-        { id: "pi_h1", kind: "pilot", x: 52, y: 128, r: 13, color: "green", label: "H1", subLabel: "(KANAN / FORWARD)", badge: "" },
-        { id: "pi_h2", kind: "pilot", x: 112, y: 128, r: 13, color: "yellow", label: "H2", subLabel: "(OL / ES)", badge: "" },
-        { id: "pi_h3", kind: "pilot", x: 172, y: 128, r: 13, color: "red", label: "H3", subLabel: "(REVERSE)", badge: "" },
+        // Lampu indikator panel H1, H2, H3 — dinyalakan oleh tombol jamur S-41, S-43, S-44.
+        // Mati otomatis saat cutoff (emergency/selector OFF).
+        { id: "pi_h1", kind: "pilot", x: 52, y: 128, r: 13, color: "green", label: "H1", subLabel: "(KANAN / FORWARD)", badge: "", controlledBy: "panel_1|pi_s41" },
+        { id: "pi_h2", kind: "pilot", x: 112, y: 128, r: 13, color: "yellow", label: "H2", subLabel: "(OL / ES)", badge: "", controlledBy: "panel_1|pi_s43" },
+        { id: "pi_h3", kind: "pilot", x: 172, y: 128, r: 13, color: "red", label: "H3", subLabel: "(REVERSE)", badge: "", controlledBy: "panel_1|pi_s44" },
 
         { id: "pi_lock", kind: "doorLock", x: 20, y: 215, width: 14, height: 54, label: "KUNCI" },
-        { id: "pi_emg", kind: "emergency", x: 112, y: 196, r: 13, color: "red", badge: "EMG", label: "S-42", subLabel: "(TOMBOL EMERGENCY)" },
+        { id: "pi_emg", kind: "emergency", x: 112, y: 196, size: 34, color: "red", badge: "EMG", label: "S-42", subLabel: "(TOMBOL EMERGENCY)" },
+        // Selektor S-40 — berfungsi sebagai PEMUTUS rangkaian. Saat OFF (default saat sim
+        // aktif), seluruh lampu panel padam & tombol jamur terkunci. Harus dinyalakan
+        // (toggle ON) agar rangkaian hidup. Sama seperti emergency, keduanya memutus daya.
         { id: "pi_sel", kind: "selector", x: 112, y: 266, size: 32, label: "S-40", subLabel: "(MANUAL - AUTO)" },
 
-        { id: "pi_s41", kind: "pushBtn", x: 52, y: 342, r: 13, color: "blue", badge: "KT", label: "S-41", subLabel: "(START KANAN)" },
-        { id: "pi_s43", kind: "pushBtn", x: 112, y: 342, r: 13, color: "green", badge: "KI", label: "S-43", subLabel: "(START KIRI)" },
-        { id: "pi_s44", kind: "pushBtn", x: 172, y: 342, r: 13, color: "red", badge: "AUTO", label: "S-44", subLabel: "(START AUTO)" }
+        // Tombol Jamur S-41 / S-43 / S-44 — mengendalikan lampu tanda H1/H2/H3.
+        // Hanya bisa ditekan jika rangkaian hidup (fase R,S,T menyala / tidak cutoff).
+        { id: "pi_s41", kind: "pushBtn", x: 52, y: 342, size: 30, color: "blue", badge: "KT", label: "S-41", subLabel: "(START KANAN)" },
+        { id: "pi_s43", kind: "pushBtn", x: 112, y: 342, size: 30, color: "green", badge: "KI", label: "S-43", subLabel: "(START KIRI)" },
+        { id: "pi_s44", kind: "pushBtn", x: 172, y: 342, size: 30, color: "red", badge: "AUTO", label: "S-44", subLabel: "(START AUTO)" }
       ];
     }
 
@@ -1087,13 +1428,16 @@
 
         { id: "mcb_1", type: "mcbBox", x: 300, y: 155, width: 28, height: 48, label: "MCB", fillColor: "#4a77b5", borderColor: "#1e293b" },
 
-        { id: "selcon_1", type: "selcon", x: 465, y: 90, radius: 10, label: "selcon", fillColor: "#4a77b5" },
-        { id: "lamp_tamu", type: "lamp", x: 465, y: 245, radius: 18, label: "R Tamu", fillColor: "#ffff00" },
-        { id: "lamp_teras", type: "lamp", x: 590, y: 245, radius: 18, label: "R teras", fillColor: "#ffff00" },
-        { id: "lamp_dapur", type: "lamp", x: 900, y: 295, radius: 18, label: "DAPUR", fillColor: "#ffff00" },
+        { id: "selcon_1", type: "selcon", x: 465, y: 90, radius: 10, label: "Photocell", fillColor: "#4a77b5" },
+        // Lampu rumah — masing-masing dikendalikan oleh saklar di bawah
+        { id: "lamp_tamu", type: "lamp", x: 465, y: 245, radius: 18, label: "R Tamu", fillColor: "#ffff00", controlledBy: "smart_1#0" },
+        // Lampu Teras dikendalikan Selcon/Photocell (menyala otomatis saat gelap)
+        { id: "lamp_teras", type: "lamp", x: 590, y: 245, radius: 18, label: "R teras", fillColor: "#ffff00", controlledBy: "selcon_1" },
+        { id: "lamp_dapur", type: "lamp", x: 900, y: 295, radius: 18, label: "DAPUR", fillColor: "#ffff00", controlledBy: "smart_1#1" },
 
-        { id: "smart_1", type: "smartSwitch", x: 785, y: 345, width: 42, height: 46, label: "Smart", fillColor: "#4a77b5" },
-        { id: "kk_1", type: "socket", x: 985, y: 345, width: 42, height: 46, label: "KK" },
+        // Saklar smart GANDA — tuas 1 = Lampu Ruang Tamu, tuas 2 = Lampu Dapur
+        { id: "smart_1", type: "saklarSmart", x: 769, y: 345, width: 72, height: 46, label: "Smart", count: 2, fillColor: "#4a77b5", leverLabels: ["Tamu", "Dapur"] },
+        { id: "kk_1", type: "socket", x: 1040, y: 345, width: 42, height: 46, label: "KK" },
 
         {
           id: "wire_panel_mcb",
@@ -1197,8 +1541,76 @@
       }
 
       renderSelectionHandles();
+      renderConnectOverlay();
       renderPropertiesPanel();
       updateToolbarButtons();
+    }
+
+    // Overlay Mode Hubungkan: highlight source (pulsing) + kandidat target valid
+    function renderConnectOverlay() {
+      // Bersihkan overlay koneksi sebelumnya (di selectionLayer)
+      const old = selectionLayer.querySelectorAll(".connect-overlay");
+      old.forEach(n => n.remove());
+      if (!appState.connectMode) return;
+      const ov = createSvgEl("g", { class: "connect-overlay", "pointer-events": "none" });
+      const src = appState.connectSource;
+
+      // Iterasi semua komponen yang bisa dihubungkan
+      for (const el of appState.elements) {
+        // Sub-komponen panel
+        if (el.type === "panelBox" && el.items) {
+          for (const it of el.items) {
+            const kind = getConnectableKind(el, it);
+            if (!kind) continue;
+            const isSrc = src && src.elId === el.id && src.subId === it.id;
+            const isCandidate = src && !isSrc && isValidConnection(src, { elId: el.id, subId: it.id, kind });
+            if (src && !isSrc && !isCandidate) continue;   // setelah pilih source, hanya tampilkan source+candidat
+            const c = subItemCenter(el, it);
+            if (c) addConnectRing(ov, c.x, c.y, isSrc, isCandidate, kind);
+          }
+        }
+        // Elemen top-level
+        const kind = getConnectableKind(el, null);
+        if (kind) {
+          const isSrc = src && src.elId === el.id && !src.subId;
+          const isCandidate = src && !isSrc && isValidConnection(src, { elId: el.id, subId: null, kind });
+          if (src && !isSrc && !isCandidate) continue;
+          const c = getElementCenter(el);
+          if (c) addConnectRing(ov, c.x, c.y, isSrc, isCandidate, kind);
+        }
+      }
+      selectionLayer.appendChild(ov);
+    }
+    // Pusat sub-komponen panel (relatif ke canvas)
+    function subItemCenter(panelEl, subItem) {
+      if (subItem.x != null && subItem.y != null) {
+        return { x: panelEl.x + subItem.x, y: panelEl.y + subItem.y };
+      }
+      if (subItem.cx != null) return { x: panelEl.x + subItem.cx, y: panelEl.y + subItem.cy };
+      return null;
+    }
+    function addConnectRing(parent, x, y, isSrc, isCandidate, kind) {
+      const r = isSrc ? 24 : 17;
+      const color = "#7c3aed";
+      if (isSrc) {
+        // Ring pulsing tebal untuk source
+        parent.appendChild(createSvgEl("circle", {
+          cx: x, cy: y, r,
+          fill: "rgba(124,58,237,0.22)",
+          stroke: color, "stroke-width": "3.2", "stroke-dasharray": "6,3"
+        }));
+        parent.appendChild(createSvgEl("circle", {
+          cx: x, cy: y, r: r + 6,
+          fill: "none", stroke: color, "stroke-width": "1.6", opacity: "0.55"
+        }));
+      } else {
+        // Ring tipis untuk kandidat target (atau semua komponen saat belum pilih source)
+        parent.appendChild(createSvgEl("circle", {
+          cx: x, cy: y, r,
+          fill: "rgba(124,58,237,0.08)",
+          stroke: color, "stroke-width": "2.4", "stroke-dasharray": "5,2.5", opacity: "0.85"
+        }));
+      }
     }
 
     function renderElement(el) {
@@ -1300,51 +1712,19 @@
             const isSubSelected = appState.selectedId === el.id && appState.selectedPanelItemId === item.id;
 
             if (item.kind === "emergency") {
-              // Sub-komponen EMO Mushroom mini di pintu panel
-              const r = item.r || 13;
-              if (item.badge) {
-                const bw = Math.max(24, item.badge.length * 6.2 + 8);
-                ig.appendChild(createSvgEl("rect", {
-                  x: cx - bw / 2, y: cy - r - 17, width: bw, height: 12,
-                  rx: 2, fill: "#ffffff", stroke: "#1e293b", "stroke-width": 1
-                }));
-                const bTxt = createSvgEl("text", {
-                  x: cx, y: cy - r - 8.5,
-                  "text-anchor": "middle", "font-size": "7.5", "font-weight": "800", fill: "#0f172a"
-                });
-                bTxt.textContent = item.badge;
-                ig.appendChild(bTxt);
-              }
-              // Collar logam
-              ig.appendChild(createSvgEl("circle", {
-                cx, cy, r: r + 3.2,
-                fill: "url(#emo-collar-grad)", stroke: "#0f172a", "stroke-width": 1.1
-              }));
-              // Dark ring
-              ig.appendChild(createSvgEl("circle", {
-                cx, cy, r: r + 1,
-                fill: "#141414"
-              }));
-              // Kepala jamur merah
-              ig.appendChild(createSvgEl("circle", {
-                cx, cy, r,
-                fill: "url(#emo-red-dome-grad)",
-                stroke: "#7f1d1d", "stroke-width": 0.8
-              }));
-              // Rim
-              ig.appendChild(createSvgEl("circle", {
-                cx, cy, r: r - 0.4,
-                fill: "none", stroke: "#8e1a1e", "stroke-width": 1.2
-              }));
-              // Highlight glossy
-              ig.appendChild(createSvgEl("ellipse", {
-                cx: cx - r * 0.32, cy: cy - r * 0.36, rx: r * 0.36, ry: r * 0.22,
-                fill: "rgba(255,255,255,0.55)"
-              }));
-              ig.appendChild(createSvgEl("ellipse", {
-                cx: cx - r * 0.12, cy: cy - r * 0.5, rx: r * 0.14, ry: r * 0.08,
-                fill: "rgba(255,255,255,0.75)"
-              }));
+              // Sub-komponen EMO Mushroom (Emergency Stop) — bezel persegi krom + legend plate
+              // + kepala jamur merah glossy (sesuai gambar referensi: STOP S-42).
+              // Indikator aktif (ditekan): halo + ring merah menyala — sinyal cutoff darurat.
+              const sz = item.size || 34;
+              const eKey = el.id + "|" + item.id;
+              const pressed = appState.simMode && simSwitchOn(eKey);
+              drawPanelMushroomItem({
+                ig, cx, cy, sz,
+                color: "red",
+                badge: item.badge || "EMG",
+                pressed,
+                glowColor: "#dc2626"
+              });
             } else if (item.kind === "doorLock") {
               const lw = item.width || 14;
               const lh = item.height || 54;
@@ -1369,33 +1749,62 @@
                 stroke: "#0f172a", "stroke-width": 1.3
               }));
             } else if (item.kind === "selector") {
+              // Selektor S-40 — bezel persegi krom (gaya sama dgn tombol jamur) + plate label
+              // I/O/AUTO, dengan tuas pemilih di tengah. Saat ON: ring hijau + tuas miring ke I.
               const sz = item.size || 32;
+              const sKey = el.id + "|" + item.id;
+              const swOn = !appState.simMode ? null : simSwitchOn(sKey);
+              const accent = (appState.simMode && swOn) ? "#16a34a" : null;
+              // Bezel persegi krom/silver (pakai chrome-plate-grad seperti mushroom) + accent hijau saat ON
               ig.appendChild(createSvgEl("rect", {
                 x: cx - sz / 2, y: cy - sz / 2, width: sz, height: sz,
-                rx: 3, fill: "#cbd5e1", stroke: "#1e293b", "stroke-width": 1.4
-              }));
-              const tI = createSvgEl("text", { x: cx - sz * 0.32, y: cy - sz * 0.24, "text-anchor": "middle", "font-size": "6.5", "font-weight": "700", fill: "#0f172a" });
-              tI.textContent = "I";
-              ig.appendChild(tI);
-              const tO = createSvgEl("text", { x: cx - sz * 0.04, y: cy - sz * 0.24, "text-anchor": "middle", "font-size": "6.5", "font-weight": "700", fill: "#0f172a" });
-              tO.textContent = "O";
-              ig.appendChild(tO);
-              const tAuto = createSvgEl("text", { x: cx + sz * 0.27, y: cy - sz * 0.24, "text-anchor": "middle", "font-size": "5.2", "font-weight": "700", fill: "#0f172a" });
-              tAuto.textContent = "AUTO";
-              ig.appendChild(tAuto);
-
-              ig.appendChild(createSvgEl("circle", {
-                cx: cx, cy: cy + 3, r: sz * 0.34,
-                fill: "#334155", stroke: "#0f172a", "stroke-width": 1.2
+                rx: sz * 0.12, fill: "url(#chrome-plate-grad)",
+                stroke: accent || "#475569", "stroke-width": accent ? 1.6 : 1.0
               }));
               ig.appendChild(createSvgEl("rect", {
-                x: cx - 2.3, y: cy - sz * 0.28 + 3, width: 4.6, height: sz * 0.56,
+                x: cx - sz / 2 + 1.5, y: cy - sz / 2 + 1.5, width: sz - 3, height: sz - 3,
+                rx: sz * 0.1, fill: "none", stroke: "#64748b", "stroke-width": 0.4
+              }));
+              // Plate label putih di bawah — 2 baris: "I | O" (atas) + "AUTO" (bawah) agar tidak berdesakan
+              const lpW = sz * 0.9, lpH = 13;
+              const lpX = cx - lpW / 2, lpY = cy + sz / 2 - lpH - 1.5;
+              ig.appendChild(createSvgEl("rect", {
+                x: lpX, y: lpY, width: lpW, height: lpH,
+                rx: 1.2, fill: "#ffffff", stroke: "#1e293b", "stroke-width": 0.6
+              }));
+              // Garis pemisah tipis antara I dan O
+              ig.appendChild(createSvgEl("line", {
+                x1: cx, y1: lpY + 1.5, x2: cx, y2: lpY + lpH * 0.55,
+                stroke: "#94a3b8", "stroke-width": 0.5
+              }));
+              const tI = createSvgEl("text", { x: lpX + lpW * 0.25, y: lpY + lpH * 0.42, "text-anchor": "middle", "font-size": "6", "font-weight": "800", fill: (appState.simMode && swOn) ? "#16a34a" : "#0f172a" });
+              tI.textContent = "I";
+              ig.appendChild(tI);
+              const tO = createSvgEl("text", { x: lpX + lpW * 0.75, y: lpY + lpH * 0.42, "text-anchor": "middle", "font-size": "6", "font-weight": "800", fill: (appState.simMode && !swOn) ? "#dc2626" : "#0f172a" });
+              tO.textContent = "O";
+              ig.appendChild(tO);
+              const tAuto = createSvgEl("text", { x: cx, y: lpY + lpH - 1.5, "text-anchor": "middle", "font-size": "4.6", "font-weight": "700", fill: "#475569", "letter-spacing": "0.4" });
+              tAuto.textContent = "AUTO";
+              ig.appendChild(tAuto);
+              // Cakra (knob dasar) di tengah-atas — dinaikkan agar tidak menutupi plate I/O/AUTO
+              const knobCy = cy - sz * 0.14;
+              const knobR = sz * 0.26;
+              ig.appendChild(createSvgEl("circle", {
+                cx: cx, cy: knobCy, r: knobR,
+                fill: "#334155", stroke: "#0f172a", "stroke-width": 1.1
+              }));
+              // Tuas: miring ke I saat ON, ke O saat OFF (mode sim); tegak default
+              const tilt = appState.simMode ? (swOn ? -28 : 22) : 0;
+              const tuasG = createSvgEl("g", { transform: `rotate(${tilt} ${cx} ${knobCy})` });
+              tuasG.appendChild(createSvgEl("rect", {
+                x: cx - 2.2, y: knobCy - knobR * 0.85, width: 4.4, height: knobR * 1.7,
                 rx: 1.5, fill: "#1e293b", stroke: "#94a3b8", "stroke-width": 0.7
               }));
-              ig.appendChild(createSvgEl("line", {
-                x1: cx, y1: cy - sz * 0.25 + 3, x2: cx, y2: cy - 1,
-                stroke: "#f8fafc", "stroke-width": 1.2
+              tuasG.appendChild(createSvgEl("line", {
+                x1: cx, y1: knobCy - knobR * 0.75, x2: cx, y2: knobCy + 1.5,
+                stroke: "#f8fafc", "stroke-width": 1.1
               }));
+              ig.appendChild(tuasG);
             } else if (item.kind === "meter") {
               const sz = item.size || 38;
               ig.appendChild(createSvgEl("rect", {
@@ -1421,8 +1830,23 @@
               unitTxt.textContent = item.unit || "V";
               ig.appendChild(unitTxt);
             } else if (item.kind === "pushBtn") {
-              // Push Button (sub-komponen) — tombol tekan dengan stem/batang menonjol
+              // Tombol Jamur (Mushroom Push Button, sub-komponen) — bezel persegi krom
+              // + legend plate putih + kepala jamur glossy (sesuai gambar referensi).
+              // Indikator ON (mode sim): kepala tertekan turun + ring hijau + halo glow.
+              const sz = item.size || 30;
+              const sKey = el.id + "|" + item.id;
+              const pressed = appState.simMode && simSwitchOn(sKey);
+              drawPanelMushroomItem({
+                ig, cx, cy, sz,
+                color: item.color || "green",
+                badge: item.badge || "",
+                pressed,
+                glowColor: "#16a34a"
+              });
+            } else if (item.kind === "pilot") {
+              // Lampu Tanda / Pilot Lamp (sub-komponen) — simbol lampu IEC dengan X + pancaran cahaya
               const r = item.r || 13;
+              const lit = lampIsLit(el, item);
               if (item.badge) {
                 const bw = Math.max(24, item.badge.length * 6.2 + 8);
                 ig.appendChild(createSvgEl("rect", {
@@ -1436,48 +1860,24 @@
                 bTxt.textContent = item.badge;
                 ig.appendChild(bTxt);
               }
-              // Stem / batang silinder tombol (efek 3D menonjol ke depan)
-              ig.appendChild(createSvgEl("rect", {
-                x: cx - r - 1.5, y: cy - r - 2, width: (r + 1.5) * 2, height: (r + 2) * 2,
-                rx: r + 1.5, fill: "#475569", stroke: "#0f172a", "stroke-width": 0.8
-              }));
-              // Permukaan tombol
-              ig.appendChild(createSvgEl("circle", {
-                cx: cx, cy: cy, r: r,
-                fill: getPanelFillGradient(item.color),
-                stroke: "#1e293b", "stroke-width": 0.9
-              }));
-              // Kilau pantulan
-              ig.appendChild(createSvgEl("circle", {
-                cx: cx - r * 0.28, cy: cy - r * 0.32, r: r * 0.25,
-                fill: "rgba(255,255,255,0.6)"
-              }));
-            } else if (item.kind === "pilot") {
-              // Lampu Tanda / Pilot Lamp (sub-komponen) — simbol lampu IEC dengan X + pancaran cahaya
-              const r = item.r || 13;
-              if (item.badge) {
-                const bw = Math.max(24, item.badge.length * 6.2 + 8);
-                ig.appendChild(createSvgEl("rect", {
-                  x: cx - bw / 2, y: cy - r - 17, width: bw, height: 12,
-                  rx: 2, fill: "#e2e8f0", stroke: "#334155", "stroke-width": 1
+              // Halo cahaya saat menyala (mode simulasi)
+              if (appState.simMode && lit) {
+                ig.appendChild(createSvgEl("circle", {
+                  cx: cx, cy: cy, r: r + 7,
+                  fill: "url(#lamp-halo-grad)"
                 }));
-                const bTxt = createSvgEl("text", {
-                  x: cx, y: cy - r - 8.5,
-                  "text-anchor": "middle", "font-size": "7.5", "font-weight": "700", fill: "#0f172a"
-                });
-                bTxt.textContent = item.badge;
-                ig.appendChild(bTxt);
               }
               // Bezel gelang luar
               ig.appendChild(createSvgEl("circle", {
                 cx: cx, cy: cy, r: r + 3.2,
                 fill: "url(#bezel-grad)", stroke: "#0f172a", "stroke-width": 1.1
               }));
-              // Badan lampu
+              // Badan lampu — terang + glow saat menyala, redup saat mati
               ig.appendChild(createSvgEl("circle", {
                 cx: cx, cy: cy, r: r,
-                fill: getPanelFillGradient(item.color),
-                stroke: "#1e293b", "stroke-width": 0.9
+                fill: lit ? getPanelFillGradient(item.color) : "#cbd5e1",
+                stroke: lit ? "#1e293b" : "#64748b", "stroke-width": 0.9,
+                filter: (appState.simMode && lit) ? "url(#lamp-glow)" : undefined
               }));
               // Tanda silang (X) — simbol lampu IEC
               const d = r * Math.SQRT1_2;
@@ -1489,16 +1889,18 @@
                 x1: cx - d, y1: cy + d, x2: cx + d, y2: cy - d,
                 stroke: "#0f172a", "stroke-width": 1.4
               }));
-              // Pancaran cahaya (4 garis pendek)
-              const rayLen = 3;
-              const rayGap = r + 4;
-              [[0,-1],[0,1],[-1,0],[1,0]].forEach(([dx, dy]) => {
-                ig.appendChild(createSvgEl("line", {
-                  x1: cx + dx * rayGap, y1: cy + dy * rayGap,
-                  x2: cx + dx * (rayGap + rayLen), y2: cy + dy * (rayGap + rayLen),
-                  stroke: "#f59e0b", "stroke-width": 1.3, "stroke-linecap": "round"
-                }));
-              });
+              // Pancaran cahaya (4 garis pendek) — hanya saat menyala
+              if (lit) {
+                const rayLen = 3;
+                const rayGap = r + 4;
+                [[0,-1],[0,1],[-1,0],[1,0]].forEach(([dx, dy]) => {
+                  ig.appendChild(createSvgEl("line", {
+                    x1: cx + dx * rayGap, y1: cy + dy * rayGap,
+                    x2: cx + dx * (rayGap + rayLen), y2: cy + dy * (rayGap + rayLen),
+                    stroke: "#f59e0b", "stroke-width": 1.3, "stroke-linecap": "round"
+                  }));
+                });
+              }
             } else {
               const r = item.r || 13;
               if (item.badge) {
@@ -1536,6 +1938,8 @@
               ? (item.size || 32) / 2 + 12
               : item.kind === "meter"
               ? (item.size || 38) / 2 + 12
+              : item.kind === "pushBtn" || item.kind === "emergency"
+              ? (item.size || 30) / 2 + 12
               : (item.r || 13) + 15;
 
             if (item.label) {
@@ -1576,6 +1980,7 @@
           const r = Math.min(w, h) / 2 - 3;
           const cx = el.x + w / 2;
           const cy = el.y + h / 2;
+          const lit = lampIsLit(el);   // menyala atau mati di mode simulasi
 
           if (el.badge) {
             const bw = Math.max(26, el.badge.length * 6.5 + 8);
@@ -1590,16 +1995,24 @@
             g.appendChild(bTxt);
           }
 
+          // Halo cahaya saat menyala (mode simulasi)
+          if (appState.simMode && lit) {
+            g.appendChild(createSvgEl("circle", {
+              cx, cy, r: r + 9,
+              fill: "url(#lamp-halo-grad)"
+            }));
+          }
           // Bezel gelang luar
           g.appendChild(createSvgEl("circle", {
             cx, cy, r: r + 3,
             fill: "url(#bezel-grad)", stroke: "#0f172a", "stroke-width": 1.2
           }));
-          // Badan lampu
+          // Badan lampu — terang + glow saat menyala, redup saat mati
           g.appendChild(createSvgEl("circle", {
             cx, cy, r,
-            fill: getPanelFillGradient(el.color || "green"),
-            stroke: "#1e293b", "stroke-width": 1
+            fill: lit ? getPanelFillGradient(el.color || "green") : "#cbd5e1",
+            stroke: lit ? "#1e293b" : "#64748b", "stroke-width": 1,
+            filter: (appState.simMode && lit) ? "url(#lamp-glow)" : undefined
           }));
           // Tanda silang (X) — simbol lampu IEC
           const d = r * Math.SQRT1_2;
@@ -1611,17 +2024,19 @@
             x1: cx - d, y1: cy + d, x2: cx + d, y2: cy - d,
             stroke: "#0f172a", "stroke-width": 1.6
           }));
-          // Pancaran cahaya (4 garis pendek di keliling) — pembeda dari push button
-          const rayLen = 4;
-          const rayGap = r + 5;
-          const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-          dirs.forEach(([dx, dy]) => {
-            g.appendChild(createSvgEl("line", {
-              x1: cx + dx * rayGap, y1: cy + dy * rayGap,
-              x2: cx + dx * (rayGap + rayLen), y2: cy + dy * (rayGap + rayLen),
-              stroke: "#f59e0b", "stroke-width": 1.6, "stroke-linecap": "round"
-            }));
-          });
+          // Pancaran cahaya (4 garis pendek di keliling) — hanya saat menyala
+          if (lit) {
+            const rayLen = 4;
+            const rayGap = r + 5;
+            const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+            dirs.forEach(([dx, dy]) => {
+              g.appendChild(createSvgEl("line", {
+                x1: cx + dx * rayGap, y1: cy + dy * rayGap,
+                x2: cx + dx * (rayGap + rayLen), y2: cy + dy * (rayGap + rayLen),
+                stroke: "#f59e0b", "stroke-width": 1.6, "stroke-linecap": "round"
+              }));
+            });
+          }
           if (el.label) {
             const lbl = createSvgEl("text", {
               x: cx, y: el.y + h + 14, "text-anchor": "middle", "font-size": "12", "font-weight": "700", fill: "#0f172a"
@@ -1735,14 +2150,23 @@
           const h = el.height || 42;
           const cx = el.x + w / 2;
           const cy = el.y + h / 2;
+          // State ON/OFF di mode simulasi (default OFF saat mode sim)
+          const swOn = !appState.simMode ? null : simSwitchOn(el.id);
+          // Highlight border saat ON di mode sim
+          if (appState.simMode && swOn) {
+            g.appendChild(createSvgEl("rect", {
+              x: el.x - 1.5, y: el.y - 1.5, width: w + 3, height: h + 3, rx: 5,
+              fill: "none", stroke: "#16a34a", "stroke-width": 1.8
+            }));
+          }
           g.appendChild(createSvgEl("rect", {
             x: el.x, y: el.y, width: w, height: h, rx: 4,
             fill: "#cbd5e1", stroke: "#1e293b", "stroke-width": 1.8
           }));
-          const tI = createSvgEl("text", { x: el.x + 8, y: el.y + 10, "text-anchor": "middle", "font-size": "7.5", "font-weight": "700", fill: "#0f172a" });
+          const tI = createSvgEl("text", { x: el.x + 8, y: el.y + 10, "text-anchor": "middle", "font-size": "7.5", "font-weight": "700", fill: appState.simMode && swOn ? "#16a34a" : "#64748b" });
           tI.textContent = "I";
           g.appendChild(tI);
-          const tO = createSvgEl("text", { x: cx, y: el.y + 10, "text-anchor": "middle", "font-size": "7.5", "font-weight": "700", fill: "#0f172a" });
+          const tO = createSvgEl("text", { x: cx, y: el.y + 10, "text-anchor": "middle", "font-size": "7.5", "font-weight": "700", fill: appState.simMode && !swOn ? "#dc2626" : "#64748b" });
           tO.textContent = "O";
           g.appendChild(tO);
           const tA = createSvgEl("text", { x: el.x + w - 10, y: el.y + 10, "text-anchor": "middle", "font-size": "6", "font-weight": "700", fill: "#0f172a" });
@@ -1753,14 +2177,20 @@
             cx, cy: cy + 4, r: w * 0.32,
             fill: "#334155", stroke: "#0f172a", "stroke-width": 1.3
           }));
-          g.appendChild(createSvgEl("rect", {
+          // Tuas: miring ke kiri (ke "I") saat ON, tegak di "O" saat OFF
+          const tilt = appState.simMode
+            ? (swOn ? -28 : 22)   // ON → miring ke I (kiri); OFF → miring ke O (kanan bawah)
+            : 0;
+          const tuasG = createSvgEl("g", { transform: `rotate(${tilt} ${cx} ${cy + 4})` });
+          tuasG.appendChild(createSvgEl("rect", {
             x: cx - 3, y: cy - w * 0.24 + 4, width: 6, height: w * 0.48, rx: 2,
             fill: "#1e293b", stroke: "#94a3b8", "stroke-width": 0.8
           }));
-          g.appendChild(createSvgEl("line", {
+          tuasG.appendChild(createSvgEl("line", {
             x1: cx, y1: cy - w * 0.21 + 4, x2: cx, y2: cy + 2,
             stroke: "#ffffff", "stroke-width": 1.4
           }));
+          g.appendChild(tuasG);
           if (el.label) {
             const lbl = createSvgEl("text", {
               x: cx, y: el.y + h + 14, "text-anchor": "middle", "font-size": "12", "font-weight": "700", fill: "#0f172a"
@@ -1928,11 +2358,20 @@
         case "lamp": {
           const r = el.radius || 18;
           const d = r * Math.SQRT1_2;
+          const lit = lampIsLit(el);
+          // Halo cahaya saat menyala (mode simulasi)
+          if (appState.simMode && lit) {
+            g.appendChild(createSvgEl("circle", {
+              cx: el.x, cy: el.y, r: r + 7,
+              fill: "url(#lamp-halo-grad)"
+            }));
+          }
           g.appendChild(createSvgEl("circle", {
             cx: el.x, cy: el.y, r: r,
-            fill: el.fillColor || "#ffff00",
-            stroke: "#000000",
-            "stroke-width": "2"
+            fill: lit ? (el.fillColor || "#ffff00") : "#cbd5e1",
+            stroke: lit ? "#000000" : "#64748b",
+            "stroke-width": "2",
+            filter: (appState.simMode && lit) ? "url(#lamp-glow)" : undefined
           }));
           g.appendChild(createSvgEl("line", {
             x1: el.x - d, y1: el.y - d, x2: el.x + d, y2: el.y + d,
@@ -1958,13 +2397,39 @@
         }
 
         case "selcon": {
+          // Selcon / Photocell — sensor cahaya, berfungsi sebagai saklar otomatis
           const r = el.radius || 10;
+          const swOn = !appState.simMode ? null : simSwitchOn(el.id);
+          if (appState.simMode && swOn) {
+            g.appendChild(createSvgEl("circle", {
+              cx: el.x, cy: el.y, r: r + 5,
+              fill: "none", stroke: "#16a34a", "stroke-width": 1.6, "stroke-dasharray": "3,2"
+            }));
+          }
           g.appendChild(createSvgEl("ellipse", {
             cx: el.x, cy: el.y, rx: r + 2, ry: r - 1,
             fill: el.fillColor || "#4a77b5",
             stroke: "#1e293b",
             "stroke-width": "1.6"
           }));
+          // Tanda mata/cahaya (titik) di tengah — terang saat ON
+          g.appendChild(createSvgEl("circle", {
+            cx: el.x, cy: el.y - 1, r: r * 0.42,
+            fill: (appState.simMode && swOn) ? "#fde047" : "#1e293b",
+            stroke: "none",
+            filter: (appState.simMode && swOn) ? "url(#lamp-glow)" : undefined
+          }));
+          // Sinar matahari (3 garis) saat ON
+          if (appState.simMode && swOn) {
+            for (let a = 0; a < 4; a++) {
+              const ang = (a * Math.PI) / 2 + Math.PI / 4;
+              g.appendChild(createSvgEl("line", {
+                x1: el.x + Math.cos(ang) * (r * 0.55), y1: el.y - 1 + Math.sin(ang) * (r * 0.55),
+                x2: el.x + Math.cos(ang) * (r * 0.95), y2: el.y - 1 + Math.sin(ang) * (r * 0.95),
+                stroke: "#fde047", "stroke-width": 1.2, "stroke-linecap": "round"
+              }));
+            }
+          }
           if (el.label) {
             const txt = createSvgEl("text", {
               x: el.x + r + 10,
@@ -1974,6 +2439,15 @@
             });
             txt.textContent = el.label;
             g.appendChild(txt);
+          }
+          if (appState.simMode) {
+            const stTxt = createSvgEl("text", {
+              x: el.x + r + 10, y: el.y - 6,
+              "text-anchor": "start", "font-size": "7", "font-weight": "800",
+              fill: swOn ? "#16a34a" : "#dc2626"
+            });
+            stTxt.textContent = swOn ? "ON (gelap→nyala)" : "OFF (terang→mati)";
+            g.appendChild(stTxt);
           }
           break;
         }
@@ -2001,8 +2475,16 @@
         }
 
         case "singleSwitch": {
+          // Saklar tunggal — 1 tuas, bisa toggle ON/OFF di mode simulasi
           const cx = el.x + el.width / 2;
           const cy = el.y + el.height / 2;
+          const swOn = !appState.simMode ? null : simSwitchOn(el.id);
+          if (appState.simMode && swOn) {
+            g.appendChild(createSvgEl("rect", {
+              x: el.x - 1.5, y: el.y - 1.5, width: el.width + 3, height: el.height + 3, rx: 5,
+              fill: "none", stroke: "#16a34a", "stroke-width": 1.8
+            }));
+          }
           g.appendChild(createSvgEl("rect", {
             x: el.x, y: el.y, width: el.width, height: el.height,
             fill: "#ffffff",
@@ -2010,13 +2492,23 @@
             "stroke-width": "1.8",
             rx: "4"
           }));
+          // Pivot
           g.appendChild(createSvgEl("circle", {
             cx: cx, cy: cy + 4, r: 5,
             fill: "none", stroke: "#000000", "stroke-width": "2"
           }));
+          // Tuas: miring ke atas saat OFF, tegak/hubung saat ON (mode sim)
+          let lx1, ly1, lx2, ly2;
+          if (appState.simMode && swOn) {
+            lx1 = cx - 9; ly1 = cy + 4; lx2 = cx + 9; ly2 = cy + 4;   // ON: datar menutup
+          } else if (appState.simMode && !swOn) {
+            lx1 = cx + 3; ly1 = cy; lx2 = cx + 11; ly2 = cy - 10;       // OFF: miring terbuka
+          } else {
+            lx1 = cx + 3; ly1 = cy; lx2 = cx + 11; ly2 = cy - 10;       // default
+          }
           g.appendChild(createSvgEl("line", {
-            x1: cx + 3, y1: cy, x2: cx + 11, y2: cy - 10,
-            stroke: "#000000", "stroke-width": "2"
+            x1: lx1, y1: ly1, x2: lx2, y2: ly2,
+            stroke: (appState.simMode && swOn) ? "#16a34a" : "#000000", "stroke-width": "2", "stroke-linecap": "round"
           }));
           if (el.label) {
             const txt = createSvgEl("text", {
@@ -2025,6 +2517,109 @@
               "text-anchor": "middle",
               "font-size": "13",
               fill: "#111827"
+            });
+            txt.textContent = el.label;
+            g.appendChild(txt);
+          }
+          if (appState.simMode) {
+            const stTxt = createSvgEl("text", {
+              x: el.x + el.width - 3, y: el.y + 9, "text-anchor": "end",
+              "font-size": "7", "font-weight": "800",
+              fill: swOn ? "#16a34a" : "#dc2626"
+            });
+            stTxt.textContent = swOn ? "ON" : "OFF";
+            g.appendChild(stTxt);
+          }
+          break;
+        }
+
+        case "saklarSmart": {
+          // Saklar Smart — modern, 1 atau 2 tuas independen (per-lever ON/OFF)
+          const w = el.width || (el.count === 1 ? 44 : 72);
+          const h = el.height || 46;
+          const x = el.x, y = el.y;
+          const count = el.count || 2;
+          const anyOn = appState.simMode && (() => {
+            for (let i = 0; i < count; i++) if (simSwitchOn(leverKey(el, i))) return true;
+            return false;
+          })();
+          // Glow border jika ada tuas ON
+          if (anyOn) {
+            g.appendChild(createSvgEl("rect", {
+              x: x - 2, y: y - 2, width: w + 4, height: h + 4, rx: 7,
+              fill: "none", stroke: "#16a34a", "stroke-width": 2,
+              filter: "url(#lamp-glow)"
+            }));
+          }
+          // Body utama (plate modern, biru gelap)
+          g.appendChild(createSvgEl("rect", {
+            x, y, width: w, height: h, rx: 6,
+            fill: el.fillColor || "#4a77b5",
+            stroke: "#1e293b", "stroke-width": 1.6
+          }));
+          // Panel dalam (lebih terang)
+          g.appendChild(createSvgEl("rect", {
+            x: x + 3, y: y + 3, width: w - 6, height: h - 6, rx: 4,
+            fill: "#5b8ac9", stroke: "none"
+          }));
+          // Tuas-tuas
+          const leverW = (w - 6) / count;
+          for (let i = 0; i < count; i++) {
+            const lcx = x + 3 + leverW * (i + 0.5);
+            const lcy = y + h / 2 + 1;
+            const on = appState.simMode ? simSwitchOn(leverKey(el, i)) : null;
+            // Area hit per-tuas (transparan, lebar sesuai slot) untuk deteksi klik
+            g.appendChild(createSvgEl("rect", {
+              x: x + 3 + leverW * i, y: y + 3, width: leverW, height: h - 6,
+              fill: "rgba(255,255,255,0)", class: "switch-lever",
+              "data-lever-index": i, "data-switch-id": el.id
+            }));
+            // Tombol tuas bulat (knob)
+            const knobR = Math.min(leverW, h) * 0.26;
+            g.appendChild(createSvgEl("circle", {
+              cx: lcx, cy: lcy, r: knobR + 2,
+              fill: "#1e293b", stroke: "#0f172a", "stroke-width": 0.8
+            }));
+            g.appendChild(createSvgEl("circle", {
+              cx: lcx, cy: lcy, r: knobR,
+              fill: (appState.simMode && on) ? "#22c55e" : "#e2e8f0",
+              stroke: "#475569", "stroke-width": 0.6,
+              filter: (appState.simMode && on) ? "url(#lamp-glow)" : undefined
+            }));
+            // Indikator arah tuas (garis dari knob)
+            const indLen = knobR + 3;
+            if (appState.simMode && on) {
+              // ON: garis ke atas (tegas)
+              g.appendChild(createSvgEl("line", {
+                x1: lcx, y1: lcy, x2: lcx, y2: lcy - indLen,
+                stroke: "#ffffff", "stroke-width": 1.6, "stroke-linecap": "round"
+              }));
+            } else if (appState.simMode && !on) {
+              // OFF: garis ke bawah
+              g.appendChild(createSvgEl("line", {
+                x1: lcx, y1: lcy, x2: lcx, y2: lcy + indLen,
+                stroke: "#94a3b8", "stroke-width": 1.6, "stroke-linecap": "round"
+              }));
+            } else {
+              // default: garis miring
+              g.appendChild(createSvgEl("line", {
+                x1: lcx, y1: lcy, x2: lcx + indLen * 0.7, y2: lcy - indLen * 0.7,
+                stroke: "#ffffff", "stroke-width": 1.4, "stroke-linecap": "round"
+              }));
+            }
+            // Label tuas kecil
+            const ltxt = createSvgEl("text", {
+              x: lcx, y: y + h - 5, "text-anchor": "middle",
+              "font-size": "6.5", "font-weight": "700",
+              fill: appState.simMode ? (on ? "#bbf7d0" : "#cbd5e1") : "#e2e8f0"
+            });
+            ltxt.textContent = (el.leverLabels && el.leverLabels[i]) ? el.leverLabels[i] : (count > 1 ? String(i + 1) : "");
+            g.appendChild(ltxt);
+          }
+          if (el.label) {
+            const txt = createSvgEl("text", {
+              x: x + w / 2, y: y + h + 16, "text-anchor": "middle",
+              "font-size": "12", "font-weight": "600", fill: "#111827"
             });
             txt.textContent = el.label;
             g.appendChild(txt);
@@ -2310,6 +2905,14 @@
           const h = el.height || 44;
           const x = el.x, y = el.y;
           const count = el.count || 2;
+          // State ON/OFF di mode simulasi (semua tuas satu saklar = satu state)
+          const swOn = !appState.simMode ? null : simSwitchOn(el.id);
+          if (appState.simMode && swOn) {
+            g.appendChild(createSvgEl("rect", {
+              x: x - 1.5, y: y - 1.5, width: w + 3, height: h + 3, rx: 5,
+              fill: "none", stroke: "#16a34a", "stroke-width": 1.8
+            }));
+          }
           g.appendChild(createSvgEl("rect", {
             x, y, width: w, height: h, rx: 4,
             fill: el.fillColor || "#ffffff",
@@ -2327,9 +2930,16 @@
             // Dua titik kontak
             g.appendChild(createSvgEl("circle", { cx: tcx - 7, cy: tcy, r: 2, fill: "#0f172a" }));
             g.appendChild(createSvgEl("circle", { cx: tcx + 7, cy: tcy, r: 2, fill: "#0f172a" }));
-            // Tuas — arah berbeda per tipe
+            // Tuas — saat ON (mode sim) tuas menutup (datar menghubungkan kontak);
+            // saat OFF tuas terbuka mengikuti tipe saklar
             let tuas;
-            if (el.type === "switchSeries") {
+            if (appState.simMode && swOn) {
+              // ON: tuas datar menghubungkan kedua kontak
+              tuas = `${tcx - 7},${tcy} ${tcx + 7},${tcy}`;
+            } else if (appState.simMode && !swOn) {
+              // OFF: tuas terbuka ke atas (terputus)
+              tuas = `${tcx - 5},${tcy - 1} ${tcx + 5},${tcy - 9}`;
+            } else if (el.type === "switchSeries") {
               // Tuas miring ke atas (ganda, searah)
               tuas = `${tcx - 6},${tcy + 1} ${tcx + 4},${tcy - 8}`;
             } else if (el.type === "switchHotel") {
@@ -2343,12 +2953,13 @@
                 ? `${tcx - 6},${tcy - 6} ${tcx + 6},${tcy + 1}`
                 : `${tcx - 6},${tcy + 1} ${tcx + 6},${tcy - 6}`;
             }
+            const leverColor = (appState.simMode && swOn) ? "#16a34a" : "#0f172a";
             g.appendChild(createSvgEl("line", {
               x1: tuas.split(" ")[0].split(",")[0],
               y1: tuas.split(" ")[0].split(",")[1],
               x2: tuas.split(" ")[1].split(",")[0],
               y2: tuas.split(" ")[1].split(",")[1],
-              stroke: "#0f172a", "stroke-width": "2", "stroke-linecap": "round"
+              stroke: leverColor, "stroke-width": "2", "stroke-linecap": "round"
             }));
           }
           if (el.label) {
@@ -2358,6 +2969,16 @@
             });
             txt.textContent = el.label;
             g.appendChild(txt);
+          }
+          // Badge status ON/OFF di mode sim
+          if (appState.simMode) {
+            const stTxt = createSvgEl("text", {
+              x: x + w - 3, y: y + 9, "text-anchor": "end",
+              "font-size": "7", "font-weight": "800",
+              fill: swOn ? "#16a34a" : "#dc2626"
+            });
+            stTxt.textContent = swOn ? "ON" : "OFF";
+            g.appendChild(stTxt);
           }
           break;
         }
@@ -2369,19 +2990,37 @@
           const x = el.x, y = el.y;
           const cx = x + w / 2;
           const cy = y + h / 2 + 2;
+          const swOn = !appState.simMode ? null : simSwitchOn(el.id);
+          if (appState.simMode && swOn) {
+            g.appendChild(createSvgEl("rect", {
+              x: x - 1.5, y: y - 1.5, width: w + 3, height: h + 3, rx: 5,
+              fill: "none", stroke: "#16a34a", "stroke-width": 1.8
+            }));
+          }
           g.appendChild(createSvgEl("rect", {
             x, y, width: w, height: h, rx: 4,
             fill: el.fillColor || "#ffffff",
             stroke: el.borderColor || "#1e293b", "stroke-width": "1.8"
           }));
-          // Knob bulat
+          // Knob bulat — menyala saat ON
           g.appendChild(createSvgEl("circle", {
             cx, cy, r: Math.min(w, h) * 0.28,
-            fill: "#1e293b", stroke: "#0f172a", "stroke-width": "1.2"
+            fill: (appState.simMode && swOn) ? "#16a34a" : "#1e293b",
+            stroke: "#0f172a", "stroke-width": "1.2",
+            filter: (appState.simMode && swOn) ? "url(#lamp-glow)" : undefined
           }));
-          // Tuas pemutar (garis dari tengah ke atas)
+          // Tuas pemutar (garis dari tengah) — saat ON dimiringkan ke "+", saat OFF ke "–"
+          let knobAngle;
+          if (appState.simMode) {
+            knobAngle = swOn ? 45 : -45;  // derajat rotasi tuas
+          } else {
+            knobAngle = 0;
+          }
+          const kr = Math.min(w, h) * 0.22;
+          const krad = knobAngle * Math.PI / 180;
           g.appendChild(createSvgEl("line", {
-            x1: cx, y1: cy, x2: cx + Math.min(w, h) * 0.18, y2: cy - Math.min(w, h) * 0.22,
+            x1: cx, y1: cy,
+            x2: cx + Math.sin(krad) * kr, y2: cy - Math.cos(krad) * kr,
             stroke: "#ffffff", "stroke-width": "2", "stroke-linecap": "round"
           }));
           // Tanda skala (– MIN dan + MAX)
@@ -2399,6 +3038,16 @@
             txt.textContent = el.label;
             g.appendChild(txt);
           }
+          // Badge status ON/OFF di mode sim
+          if (appState.simMode) {
+            const stTxt = createSvgEl("text", {
+              x: x + w - 3, y: y + 9, "text-anchor": "end",
+              "font-size": "7", "font-weight": "800",
+              fill: swOn ? "#16a34a" : "#dc2626"
+            });
+            stTxt.textContent = swOn ? "ON" : "OFF";
+            g.appendChild(stTxt);
+          }
           break;
         }
 
@@ -2409,17 +3058,36 @@
           const x = el.x, y = el.y;
           const cx = x + w / 2;
           const cy = y + h / 2;
+          const swOn = !appState.simMode ? null : simSwitchOn(el.id);
+          if (appState.simMode && swOn) {
+            g.appendChild(createSvgEl("rect", {
+              x: x - 1.5, y: y - 1.5, width: w + 3, height: h + 3, rx: 5,
+              fill: "none", stroke: "#16a34a", "stroke-width": 1.8
+            }));
+          }
           g.appendChild(createSvgEl("rect", {
             x, y, width: w, height: h, rx: 4,
             fill: el.fillColor || "#ffffff",
             stroke: el.borderColor || "#1e293b", "stroke-width": "1.8"
           }));
-          // Tuas horizontal
+          // Tuas horizontal — saat ON tuas datar menghubungkan kontak; saat OFF terbuka ke atas
           g.appendChild(createSvgEl("circle", { cx: cx - 10, cy, r: 2.4, fill: "#0f172a" }));
           g.appendChild(createSvgEl("circle", { cx: cx + 10, cy, r: 2.4, fill: "#0f172a" }));
+          const leverColor = (appState.simMode && swOn) ? "#16a34a" : "#0f172a";
+          let leverPts;
+          if (appState.simMode && swOn) {
+            leverPts = `${cx - 9},${cy} ${cx + 9},${cy}`;     // ON: datar menutup
+          } else if (appState.simMode && !swOn) {
+            leverPts = `${cx - 9},${cy} ${cx + 5},${cy - 8}`; // OFF: terbuka ke atas
+          } else {
+            leverPts = `${cx - 9},${cy} ${cx + 4},${cy - 8}`; // default (bukan mode sim)
+          }
           g.appendChild(createSvgEl("line", {
-            x1: cx - 9, y1: cy, x2: cx + 4, y2: cy - 8,
-            stroke: "#0f172a", "stroke-width": "2", "stroke-linecap": "round"
+            x1: leverPts.split(" ")[0].split(",")[0],
+            y1: leverPts.split(" ")[0].split(",")[1],
+            x2: leverPts.split(" ")[1].split(",")[0],
+            y2: leverPts.split(" ")[1].split(",")[1],
+            stroke: leverColor, "stroke-width": "2", "stroke-linecap": "round"
           }));
           // Tali tarik ke bawah
           g.appendChild(createSvgEl("line", {
@@ -2435,6 +3103,16 @@
             });
             txt.textContent = el.label;
             g.appendChild(txt);
+          }
+          // Badge status ON/OFF di mode sim
+          if (appState.simMode) {
+            const stTxt = createSvgEl("text", {
+              x: x + w - 3, y: y + 9, "text-anchor": "end",
+              "font-size": "7", "font-weight": "800",
+              fill: swOn ? "#16a34a" : "#dc2626"
+            });
+            stTxt.textContent = swOn ? "ON" : "OFF";
+            g.appendChild(stTxt);
           }
           break;
         }
@@ -3000,7 +3678,7 @@
       } else if (["dimV", "dimH", "wallDivider", "floorLine", "guideLine"].includes(el.type)) {
         createHandle(el.x1, el.y1, "p1");
         createHandle(el.x2, el.y2, "p2");
-      } else if (["panelBox", "mcbBox", "pushButtonBox", "smartSwitch", "singleSwitch", "socket", "socketGround", "limitSwitch", "lampTL", "lampWall", "lampSpot", "lampEmergency", "switchSeries", "switchHotel", "switchCross", "switchDimmer", "switchPull", "sensorPIR", "junctionBox", "kwhMeter", "elcb", "fuse", "ballast"].includes(el.type)) {
+      } else if (["panelBox", "mcbBox", "pushButtonBox", "smartSwitch", "saklarSmart", "singleSwitch", "socket", "socketGround", "limitSwitch", "lampTL", "lampWall", "lampSpot", "lampEmergency", "switchSeries", "switchHotel", "switchCross", "switchDimmer", "switchPull", "sensorPIR", "junctionBox", "kwhMeter", "elcb", "fuse", "ballast"].includes(el.type)) {
         const box = createSvgEl("rect", {
           x: el.x - 4, y: el.y - 4,
           width: el.width + 8, height: el.height + 8,
@@ -3064,6 +3742,79 @@
     svgEl.addEventListener("pointerdown", (e) => {
       const pt = clientToSvg(e.clientX, e.clientY);
 
+      // Mode simulasi: hanya saklar yang bisa diklik (toggle ON/OFF).
+      // Handle resize & mid-handle dinonaktifkan, jadi lewati cabang-cabang itu.
+      if (appState.simMode) {
+        // 1) Deteksi tuas saklar smart (per-lever) — cek paling awal karena rect-nya transparan
+        const leverTarget = e.target.closest(".switch-lever");
+        if (leverTarget) {
+          const swId = leverTarget.dataset.switchId;
+          const idx = parseInt(leverTarget.dataset.leverIndex, 10);
+          const el = appState.elements.find(it => it.id === swId);
+          if (el && isMultiLeverType(el.type)) {
+            e.preventDefault();
+            toggleSwitchByKey(leverKey(el, idx));
+          }
+          return;
+        }
+        // 2) Sub-komponen panel (selector / pushBtn / emergency)
+        const panelItemTarget = e.target.closest(".panel-item-group");
+        if (panelItemTarget) {
+          const parentId = panelItemTarget.dataset.parentPanelId;
+          const itemId = panelItemTarget.dataset.panelItemId;
+          const panelEl = appState.elements.find(it => it.id === parentId);
+          const sub = panelEl && (panelEl.items || []).find(it => it.id === itemId);
+          if (panelEl && sub && isSwitchSubKind(sub.kind)) {
+            // Selektor S-40 & Emergency S-42 = PEMUTUS RANGKAIAN.
+            // Selektor: OFF (default) → rangkaian terputus; ON → rangkaian hidup.
+            // Emergency: ditekan ON → rangkaian terputus (stop darurat).
+            if (sub.kind === "selector" || sub.kind === "emergency") {
+              e.preventDefault();
+              const key = panelEl.id + "|" + sub.id;
+              const turningOn = !simSwitchOn(key);
+              appState.simState[key] = turningOn;
+              if (sub.kind === "emergency" && turningOn) {
+                // Emergency ON: kunci semua tombol jamur (pushBtn) — mereka tidak bisa
+                // ditekan selama darurat. Status sim mereka direset agar lampu padam.
+                for (const it of (panelEl.items || [])) {
+                  if (it.kind === "pushBtn") delete appState.simState[panelEl.id + "|" + it.id];
+                }
+                showToast("EMERGENCY aktif — rangkaian diputus, semua lampu panel padam");
+              } else if (sub.kind === "selector") {
+                showToast(turningOn
+                  ? "Selektor ON — rangkaian hidup, R/S/T menyala"
+                  : "Selektor OFF — rangkaian terputus, lampu panel padam");
+              } else {
+                showToast("Emergency dilepas — rangkaian kembali aktif");
+              }
+              renderAll();
+              return;
+            }
+            // Gating: tombol jamur (pushBtn) hanya bisa ditekan jika rangkaian HIDUP
+            // (tidak cutoff: emergency tidak aktif & selektor ON).
+            if (sub.kind === "pushBtn" && !phasesLit(panelEl)) {
+              e.preventDefault();
+              showToast("Tombol terkunci — nyalakan Selektor S-40 & lepaskan Emergency dulu");
+              return;
+            }
+            e.preventDefault();
+            toggleSwitchByKey(panelEl.id + "|" + sub.id);
+          }
+          return;
+        }
+        // 3) Saklar top-level (bukan multi-lever)
+        const elemTarget = e.target.closest(".element-group");
+        if (elemTarget) {
+          const el = appState.elements.find(it => it.id === elemTarget.dataset.id);
+          if (el && isSwitchType(el.type) && !isMultiLeverType(el.type)) {
+            e.preventDefault();
+            toggleSwitchByKey(el.id);
+          }
+          return;
+        }
+        return; // klik area kosong di mode sim: tidak ada aksi
+      }
+
       const midTarget = e.target.closest(".mid-handle-point");
       if (midTarget && appState.selectedId) {
         e.preventDefault();
@@ -3104,11 +3855,106 @@
         return;
       }
 
+      // ===== MODE HUBUNGKAN: klik komponen → pilih source/target koneksi =====
+      if (appState.connectMode) {
+        e.preventDefault();
+        let clickedEl = null, clickedSub = null;
+        const pit = e.target.closest(".panel-item-group");
+        const et = e.target.closest(".element-group");
+        if (pit) {
+          const p = appState.elements.find(it => it.id === pit.dataset.parentPanelId);
+          clickedSub = p && (p.items || []).find(it => it.id === pit.dataset.panelItemId);
+          clickedEl = p;
+        } else if (et) {
+          clickedEl = appState.elements.find(it => it.id === et.dataset.id);
+        }
+        // Klik kosong → batalkan source (jika ada), tetap di mode hubungkan
+        if (!clickedEl) {
+          if (appState.connectSource) {
+            appState.connectSource = null;
+            updateToolbarButtons();
+            renderAll();
+            showToast("Pilihan dibatalkan — klik komponen untuk memulai lagi");
+          }
+          return;
+        }
+        const kind = getConnectableKind(clickedEl, clickedSub);
+        if (!kind) {
+          showToast("Komponen ini tidak bisa dihubungkan (pilih saklar atau lampu)");
+          return;
+        }
+        const clicked = {
+          elId: clickedEl.id,
+          subId: clickedSub ? clickedSub.id : null,
+          kind,
+          label: componentLabel(clickedEl, clickedSub)
+        };
+        if (!appState.connectSource) {
+          appState.connectSource = clicked;
+          updateToolbarButtons();
+          renderAll();
+          showToast("Dipilih: " + clicked.label + " (" + (kind === "switch" ? "saklar" : "lampu") + ") — klik komponen pasangannya");
+          return;
+        }
+        const src = appState.connectSource;
+        if (src.elId === clicked.elId && src.subId === clicked.subId) {
+          appState.connectSource = null;
+          updateToolbarButtons();
+          renderAll();
+          showToast("Pilihan dibatalkan");
+          return;
+        }
+        if (!isValidConnection(src, clicked)) {
+          if (src.kind === clicked.kind) {
+            appState.connectSource = clicked;
+            updateToolbarButtons();
+            renderAll();
+            showToast("Ganti titik awal: " + clicked.label + " — klik lawannya");
+          } else {
+            // Beda jenis tapi tetap ditolak → kemungkinan pelanggaran scope
+            const srcEl = appState.elements.find(e => e.id === src.elId);
+            const tgtEl = appState.elements.find(e => e.id === clicked.elId);
+            const srcSub = src.subId ? (srcEl && (srcEl.items || []).find(it => it.id === src.subId)) : null;
+            const tgtSub = clicked.subId ? (tgtEl && (tgtEl.items || []).find(it => it.id === clicked.subId)) : null;
+            const ss = getComponentScope(srcEl, srcSub);
+            const ts = getComponentScope(tgtEl, tgtSub);
+            if (ss && ts && ss.scope !== ts.scope) {
+              showToast("Tidak bisa: komponen panel & instalasi tidak boleh dicampur");
+            } else if (ss && ts && ss.scope === "panel" && ss.panelId !== ts.panelId) {
+              showToast("Tidak bisa: tombol & lampu tanda harus dari panel yang sama");
+            } else {
+              showToast("Tidak valid — hubungkan satu SAKLAR dengan satu LAMPU");
+            }
+          }
+          return;
+        }
+        applyConnection(src, clicked);
+        const sw = src.kind === "switch" ? src : clicked;
+        const lp = src.kind === "lamp" ? src : clicked;
+        const swKey = sw.subId ? sw.elId + "|" + sw.subId : sw.elId;
+        showToast("✓ Terhubung: " + lp.label + " dikendalikan " + swKey);
+        appState.connectSource = null;
+        updateToolbarButtons();
+        renderAll();
+        return;
+      }
+
       const panelItemTarget = e.target.closest(".panel-item-group");
       if (panelItemTarget) {
         e.preventDefault();
         const parentId = panelItemTarget.dataset.parentPanelId;
         const itemId = panelItemTarget.dataset.panelItemId;
+        // Mode simulasi: klik saklar (selector/pushBtn) → toggle ON/OFF, bukan edit
+        if (appState.simMode) {
+          const panelEl0 = appState.elements.find(it => it.id === parentId);
+          const sub0 = panelEl0 && (panelEl0.items || []).find(it => it.id === itemId);
+          if (panelEl0 && sub0 && isSwitchSubKind(sub0.kind)) {
+            toggleSwitchByKey(panelEl0.id + "|" + sub0.id);
+            return;
+          }
+          // Bukan saklar di mode sim: abaikan (tidak bisa diedit)
+          return;
+        }
         appState.selectedId = parentId;
         appState.selectedPanelItemId = itemId;
         if (!appState.showRightPanel) {
@@ -3134,6 +3980,16 @@
       if (elemTarget) {
         e.preventDefault();
         const id = elemTarget.dataset.id;
+        // Mode simulasi: klik saklar top-level → toggle ON/OFF
+        if (appState.simMode) {
+          const el0 = appState.elements.find(item => item.id === id);
+          if (el0 && isSwitchType(el0.type)) {
+            toggleSwitchByKey(el0.id);
+            return;
+          }
+          // Bukan saklar di mode sim: abaikan
+          return;
+        }
         appState.selectedId = id;
         if (!appState.showRightPanel) {
           appState.showRightPanel = true;
@@ -3524,6 +4380,11 @@
 
       // Badge untuk komponen panel berdiri sendiri
       if (el.type === "panelPilotLamp") {
+        const swOpts = getSwitchOptions(el);
+        const swOptsHtml = swOpts.length === 0
+          ? `<option value="">(Belum ada saklar di kanvas)</option>`
+          : `<option value="">— Tidak diatur (selalu hidup) —</option>` + swOpts.map(o =>
+              `<option value="${o.key}" ${el.controlledBy === o.key ? "selected" : ""}>${escapeHtml(o.label)}</option>`).join("");
         html += `
           <div>
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Badge Kotak Atas (Opsional)</label>
@@ -3537,6 +4398,19 @@
               <button type="button" data-lamp-color="green" class="py-1.5 rounded-lg border ${el.color === "green" ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200"} bg-green-600 text-white text-[10px] font-bold">Hijau</button>
               <button type="button" data-lamp-color="blue" class="py-1.5 rounded-lg border ${el.color === "blue" ? "border-blue-600 ring-2 ring-blue-100" : "border-slate-200"} bg-blue-600 text-white text-[10px] font-bold">Biru</button>
             </div>
+          </div>
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 space-y-1.5">
+            <p class="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
+              <i data-lucide="link" class="w-3.5 h-3.5"></i> Simulasi: Dikendalikan oleh Saklar
+            </p>
+            <p class="text-[10.5px] text-amber-800 leading-relaxed">Pilih saklar yang menghidupkan/mematikan lampu ini saat Mode Simulasi aktif.</p>
+            <select id="prop-controlledBy" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-[11px] focus:outline-none focus:border-blue-500">
+              ${swOptsHtml}
+            </select>
+            <button type="button" id="btn-connect-from-props" class="w-full mt-0.5 px-2 py-1.5 rounded-lg border border-violet-300 bg-violet-500 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 hover:bg-violet-600 transition">
+              <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i> Hubungkan via Klik
+            </button>
+            <p class="text-[10px] text-amber-700/90 leading-relaxed">Tekan tombol di atas lalu klik saklar/tombol di kanvas untuk mengaitkannya secara visual.</p>
           </div>
         `;
       }
@@ -3724,6 +4598,34 @@
         `;
       }
 
+      // Saklar Smart — varian tunggal / ganda + label per-tuas
+      if (el.type === "saklarSmart") {
+        const cnt = el.count || 2;
+        const lbls = el.leverLabels || (cnt === 1 ? ["1"] : ["1", "2"]);
+        html += `
+          <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 space-y-2.5">
+            <p class="text-[11px] font-bold text-blue-900 flex items-center gap-1.5">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Saklar Smart
+            </p>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Jumlah Tuas</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-smart-count="1" class="py-1.5 rounded-lg border text-[11px] font-semibold ${cnt === 1 ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-700"}">Tunggal (1)</button>
+                <button type="button" data-smart-count="2" class="py-1.5 rounded-lg border text-[11px] font-semibold ${cnt === 2 ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 bg-white text-slate-700"}">Ganda (2)</button>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              ${(cnt === 1 ? [0] : [0, 1]).map(i => `
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Label Tuas ${i + 1}</label>
+                  <input type="text" data-lever-label="${i}" value="${escapeHtml(lbls[i] || "")}" placeholder="mis. Tamu / Dapur" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-xs" />
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
       // KWH Meter — angka pembacaan
       if (el.type === "kwhMeter") {
         html += `
@@ -3852,6 +4754,30 @@
         `;
       }
 
+      // Simulasi: Dikendalikan oleh Saklar — untuk lampu standalone (lamp)
+      if (el.type === "lamp") {
+        const swOpts = getSwitchOptions(el);
+        const swOptsHtml = swOpts.length === 0
+          ? `<option value="">(Belum ada saklar di kanvas)</option>`
+          : `<option value="">— Tidak diatur (selalu hidup) —</option>` + swOpts.map(o =>
+              `<option value="${o.key}" ${el.controlledBy === o.key ? "selected" : ""}>${escapeHtml(o.label)}</option>`).join("");
+        html += `
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 space-y-1.5">
+            <p class="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
+              <i data-lucide="link" class="w-3.5 h-3.5"></i> Simulasi: Dikendalikan oleh Saklar
+            </p>
+            <p class="text-[10.5px] text-amber-800 leading-relaxed">Pilih saklar yang menghidupkan/mematikan lampu ini saat Mode Simulasi aktif.</p>
+            <select id="prop-controlledBy" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-[11px] focus:outline-none focus:border-blue-500">
+              ${swOptsHtml}
+            </select>
+            <button type="button" id="btn-connect-from-props" class="w-full mt-0.5 px-2 py-1.5 rounded-lg border border-violet-300 bg-violet-500 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 hover:bg-violet-600 transition">
+              <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i> Hubungkan via Klik
+            </button>
+            <p class="text-[10px] text-amber-700/90 leading-relaxed">Tekan tombol di atas lalu klik saklar/tombol di kanvas untuk mengaitkannya secara visual.</p>
+          </div>
+        `;
+      }
+
       // Garis & Jalur Pipa Instalasi (Sudut Siku / Melengkung + Tambah Belokan di Tengah)
       if (el.type === "wire") {
         const curRadius = Number(el.cornerRadius) || 0;
@@ -3968,6 +4894,26 @@
                     </div>
                   </div>
                 ` : ""}
+                ${selectedSub.kind === "pilot" ? (() => {
+                  const swOpts = getSwitchOptions(el, selectedSub.id);
+                  const swOptsHtml = swOpts.length === 0
+                    ? `<option value="">(Belum ada saklar lain)</option>`
+                    : `<option value="">— Tidak diatur (selalu hidup) —</option>` + swOpts.map(o =>
+                        `<option value="${o.key}" ${selectedSub.controlledBy === o.key ? "selected" : ""}>${escapeHtml(o.label)}</option>`).join("");
+                  return `
+                  <div class="bg-amber-50 border border-amber-200 rounded-lg p-2 space-y-1">
+                    <p class="text-[10px] font-bold text-amber-900 flex items-center gap-1">
+                      <i data-lucide="link" class="w-3 h-3"></i> Simulasi: Dikendalikan oleh Saklar
+                    </p>
+                    <select id="sub-item-controlledBy" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white text-[11px] focus:outline-none focus:border-blue-500">
+                      ${swOptsHtml}
+                    </select>
+                    <button type="button" id="btn-connect-sub-from-props" class="w-full mt-0.5 px-2 py-1.5 rounded-lg border border-violet-300 bg-violet-500 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 hover:bg-violet-600 transition">
+                      <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i> Hubungkan via Klik
+                    </button>
+                    <p class="text-[10px] text-amber-700/90 leading-relaxed">Tekan, lalu klik saklar/tombol di kanvas untuk mengaitkan lampu tanda ini.</p>
+                  </div>`;
+                })() : ""}
               </div>
             ` : `
               <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-[11px] text-slate-600">
@@ -4078,6 +5024,35 @@
       bindInput("prop-kwh-reading", "reading");
       bindInput("prop-fuse-rating", "rating");
 
+      // Simulasi: dropdown "Dikendalikan oleh Saklar" (lampu standalone)
+      const ctrlBySelect = document.getElementById("prop-controlledBy");
+      if (ctrlBySelect) {
+        ctrlBySelect.addEventListener("change", () => {
+          el.controlledBy = ctrlBySelect.value || undefined;
+          pushHistory();
+          renderAll();
+          showToast(el.controlledBy ? "Lampu dikaitkan ke saklar" : "Lampu independen (selalu hidup)");
+        });
+      }
+      // Simulasi: dropdown untuk sub-komponen pilot di dalam panelBox
+      const subCtrlSelect = document.getElementById("sub-item-controlledBy");
+      if (subCtrlSelect && appState.selectedPanelItemId) {
+        const sub = (el.items || []).find(it => it.id === appState.selectedPanelItemId);
+        subCtrlSelect.addEventListener("change", () => {
+          if (sub) {
+            sub.controlledBy = subCtrlSelect.value || undefined;
+            pushHistory();
+            renderAll();
+            showToast(sub.controlledBy ? "Lampu dikaitkan ke saklar" : "Lampu independen (selalu hidup)");
+          }
+        });
+      }
+      // Tombol "Hubungkan via Klik" — mulai Mode Hubungkan dari lampu terpilih
+      const btnConnProps = document.getElementById("btn-connect-from-props");
+      if (btnConnProps) btnConnProps.addEventListener("click", startConnectFromSelected);
+      const btnConnSub = document.getElementById("btn-connect-sub-from-props");
+      if (btnConnSub) btnConnSub.addEventListener("click", startConnectFromSelected);
+
       // Jumlah Tuas Saklar Seri / Tukar / Silang
       document.querySelectorAll("[data-sw-count]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -4088,6 +5063,41 @@
           pushHistory();
           renderAll();
         });
+      });
+
+      // Saklar Smart — ganti tunggal/ganda + label per-tuas
+      document.querySelectorAll("[data-smart-count]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cnt = parseInt(btn.dataset.smartCount, 10);
+          el.count = cnt;
+          el.width = cnt === 1 ? 44 : 72;
+          // Sesuaikan array label
+          if (!el.leverLabels || el.leverLabels.length < cnt) {
+            el.leverLabels = cnt === 1 ? [el.leverLabels && el.leverLabels[0] || "1"] : [
+              (el.leverLabels && el.leverLabels[0]) || "1",
+              (el.leverLabels && el.leverLabels[1]) || "2"
+            ];
+          }
+          // Bersihkan state sim untuk tuas yang hilang
+          if (appState.simState) {
+            for (const k of Object.keys(appState.simState)) {
+              if (k.startsWith(el.id + "#")) {
+                const idx = parseInt(k.split("#")[1], 10);
+                if (idx >= cnt) delete appState.simState[k];
+              }
+            }
+          }
+          pushHistory();
+          renderAll();
+        });
+      });
+      document.querySelectorAll("[data-lever-label]").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const idx = parseInt(inp.dataset.leverLabel, 10);
+          if (!el.leverLabels) el.leverLabels = [];
+          el.leverLabels[idx] = inp.value;
+        });
+        inp.addEventListener("change", () => { pushHistory(); renderAll(); });
       });
 
       // Rating ELCB
@@ -4560,6 +5570,11 @@
     // MENAMBAH KOMPONEN BARU DARI PALET
     // =========================================================================
     function addComponent(type) {
+      // Mode simulasi: tidak boleh menambah komponen (keluar dulu dari mode sim)
+      if (appState.simMode) {
+        showToast("Keluar dari Mode Simulasi dulu untuk menambah komponen");
+        return;
+      }
       const cx = snapVal(CANVAS_WIDTH / 2);
       const cy = snapVal(CANVAS_HEIGHT / 2);
       const id = generateId(type);
@@ -4627,6 +5642,10 @@
           break;
         case "singleSwitch":
           newEl = { id, type: "singleSwitch", x: cx - 20, y: cy - 22, width: 40, height: 44, label: "Saklar" };
+          break;
+        case "saklarSmart":
+          // Saklar smart ganda (2 tuas) — default; ubah ke tunggal via panel properti (count=1)
+          newEl = { id, type: "saklarSmart", x: cx - 36, y: cy - 23, width: 72, height: 46, label: "Smart", count: 2, fillColor: "#4a77b5", leverLabels: ["1", "2"] };
           break;
         case "limitSwitch":
           newEl = { id, type: "limitSwitch", x: cx - 32, y: cy - 27, width: 64, height: 54, label: "LS", pinCom: "COM", pinNc: "NC", pinNo: "NO", fillColor: "#f8fafc" };
@@ -4873,6 +5892,53 @@
           : "px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-50 transition";
       }
 
+      // Tombol Mode Simulasi — aktif (emerald) / nonaktif (slate)
+      const btnSim = document.getElementById("btn-toggle-sim");
+      if (btnSim) {
+        btnSim.className = appState.simMode
+          ? "px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-600 transition shadow-sm"
+          : "px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium flex items-center gap-1.5 hover:bg-slate-50 transition";
+        // Ganti ikon: power aktif saat sim, zap saat nonaktif
+        const simIcon = btnSim.querySelector("i[data-lucide]");
+        if (simIcon) simIcon.setAttribute("data-lucide", appState.simMode ? "power" : "zap");
+        try { if (window.lucide && window.lucide.createIcons) window.lucide.createIcons(); } catch(e){}
+      }
+      // Banner status mode simulasi
+      const simBanner = document.getElementById("sim-banner");
+      if (simBanner) {
+        if (appState.simMode) {
+          simBanner.classList.remove("hidden");
+          const onCount = Object.values(appState.simState).filter(v => v).length;
+          const swCount = simBanner.querySelector("[data-sim-count]");
+          if (swCount) swCount.textContent = onCount;
+        } else {
+          simBanner.classList.add("hidden");
+        }
+      }
+
+      // Tombol Mode Hubungkan — aktif (violet solid) / nonaktif (violet soft)
+      const btnConn = document.getElementById("btn-connect");
+      if (btnConn) {
+        btnConn.className = appState.connectMode
+          ? "px-2.5 py-1.5 rounded-lg border border-violet-400 bg-violet-500 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-violet-600 transition shadow-sm"
+          : "px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 text-violet-700 text-xs font-medium flex items-center gap-1.5 hover:bg-violet-100 transition";
+      }
+      // Banner status mode hubungkan
+      const connBanner = document.getElementById("connect-banner");
+      if (connBanner) {
+        if (appState.connectMode) {
+          connBanner.classList.remove("hidden");
+          const stepEl = connBanner.querySelector("[data-connect-step]");
+          if (stepEl) {
+            stepEl.textContent = appState.connectSource
+              ? "2. Klik LAMPU (atau SAKLAR lain) untuk menyelesaikan koneksi"
+              : "1. Klik SAKLAR atau LAMPU sebagai titik awal";
+          }
+        } else {
+          connBanner.classList.add("hidden");
+        }
+      }
+
       const zoomLabel = document.getElementById("zoom-label");
       const svgCont = document.getElementById("svg-container");
       if (zoomLabel) zoomLabel.textContent = `${Math.round(appState.zoom * 100)}%`;
@@ -4920,6 +5986,191 @@
       appState.showHintBar = false;
       updateToolbarButtons();
     });
+
+    // --- Mode Simulasi: toggle on/off ---
+    function toggleSimMode() {
+      appState.simMode = !appState.simMode;
+      if (appState.simMode) {
+        // Saat masuk mode sim: reset state saklar (semua OFF) & bersihkan seleksi
+        appState.simState = {};
+        appState.selectedId = null;
+        appState.selectedPanelItemId = null;
+        // Simulasi & Hubungkan saling eksklusif
+        appState.connectMode = false;
+        appState.connectSource = null;
+        // Nyalakan Selektor (S-40) di tiap panel secara default → rangkaian hidup,
+        // sehingga lampu fase R/S/T menyala saat simulasi baru diaktifkan.
+        // User dapat mematikan selektor untuk memutus rangkaian (atau tekan Emergency).
+        for (const el of appState.elements) {
+          if (el.type === "panelBox" && el.items) {
+            for (const it of el.items) {
+              if (it.kind === "selector") {
+                appState.simState[el.id + "|" + it.id] = true;
+              }
+            }
+          }
+        }
+      }
+      updateToolbarButtons();
+      renderAll();
+      showToast(appState.simMode
+        ? "Mode Simulasi aktif — R/S/T menyala. Klik Selektor/Emergency untuk memutus rangkaian"
+        : "Mode Simulasi nonaktif");
+    }
+    const btnToggleSim = document.getElementById("btn-toggle-sim");
+    if (btnToggleSim) btnToggleSim.addEventListener("click", toggleSimMode);
+    const btnExitSim = document.getElementById("btn-exit-sim");
+    if (btnExitSim) btnExitSim.addEventListener("click", toggleSimMode);
+    const btnExitConnect = document.getElementById("btn-exit-connect");
+    if (btnExitConnect) btnExitConnect.addEventListener("click", toggleConnectMode);
+
+    // Toggle ON/OFF saklar saat di mode simulasi (dipakai oleh pointer handler)
+    function toggleSwitchByKey(key) {
+      appState.simState[key] = !appState.simState[key];
+      updateToolbarButtons();
+      renderAll();
+      showToast(appState.simState[key] ? "Saklar ON — lampu menyala" : "Saklar OFF — lampu mati");
+    }
+
+    // =========================================================================
+    // MODE HUBUNGKAN — kaitkan saklar dengan lampu secara interaktif
+    // Klik komponen pertama (saklar ATAU lampu) → klik komponen kedua → relasi
+    // controlledBy dibuat. Berlaku dua arah: klik saklar dulu atau lampu dulu.
+    // =========================================================================
+    // Klasifikasi komponen untuk keperluan koneksi.
+    // "switch" = sumber kendali; "lamp" = beban yang dikendalikan.
+    function getConnectableKind(el, subItem) {
+      if (subItem) {
+        // Sub-komponen panel
+        if (isSwitchSubKind(subItem.kind)) return "switch";   // selector/pushBtn/emergency
+        if (subItem.kind === "pilot") return "lamp";          // pilot lamp (R/S/T/H1..)
+        return null;                                           // lainnya (ammeter, dst.) tidak bisa
+      }
+      if (!el) return null;
+      if (isSwitchType(el.type)) return "switch";              // smart/single/selcon/dll
+      if (el.type === "lamp") return "lamp";
+      return null;
+    }
+    // Kunci unik komponen (sama seperti switchKey tapi untuk lampu juga)
+    function componentKey(el, subItem) {
+      return subItem ? (el.id + "|" + subItem.id) : el.id;
+    }
+    // Apakah koneksi source↔target valid? Harus satu saklar + satu lampu, bukan komponen sama.
+    function isValidConnection(src, tgt) {
+      if (!src || !tgt) return false;
+      if (src.elId === tgt.elId && src.subId === tgt.subId) return false; // komponen sama
+      const kinds = [src.kind, tgt.kind].sort().join("+");
+      return kinds === "lamp+switch";       // tepat satu saklar & satu lampu
+    }
+    // Baca label komponen untuk toast
+    function componentLabel(el, subItem) {
+      if (subItem) return (subItem.badge || subItem.label || "sub");
+      return (el && (el.label || el.id)) || "?";
+    }
+    // --- ATURAN SCOPE (domain instalasi) ---
+    // Komponen terbagi dua ruang lingkup yang tidak boleh dicampur:
+    //   - "panel"     : pilot lamp & tombol (sub-komponen) DI DALAM panelBox — hanya saling
+    //                   mengendalikan di panel yang sama. Mis. H1 ← S-41 (keduanya di panel_1).
+    //   - "instalasi" : saklar/selcon & lampu top-level (di luar panel) — hanya saling
+    //                   mengendalikan. Mis. R Teras ← Photocell / Smart switch.
+    // Koneksi silang (tombol panel → lampu rumah, atau smart switch → H1) DITOLAK.
+    // Mengembalikan { scope, panelId } atau null bila bukan komponen yang bisa dihubungkan.
+    function getComponentScope(el, subItem) {
+      const kind = getConnectableKind(el, subItem);
+      if (!kind) return null;
+      if (subItem) {
+        // Sub-komponen panel → scope panel, terikat ke el.id panel pemiliknya
+        return { scope: "panel", panelId: el.id, kind };
+      }
+      // Top-level → scope instalasi (lampu rumah, smart switch, selcon, singleSwitch, dll)
+      return { scope: "instalasi", panelId: null, kind };
+    }
+    // Apakah koneksi source↔target valid? Harus:
+    //  (1) satu saklar + satu lampu, bukan komponen sama, DAN
+    //  (2) kedua komponen dari scope yang sama (panel sama, atau keduanya instalasi).
+    function isValidConnection(src, tgt) {
+      if (!src || !tgt) return false;
+      if (src.elId === tgt.elId && src.subId === tgt.subId) return false; // komponen sama
+      const kinds = [src.kind, tgt.kind].sort().join("+");
+      if (kinds !== "lamp+switch") return false;             // bukan pasangan saklar+lamp
+      // --- cek scope ---
+      const srcEl = appState.elements.find(e => e.id === src.elId);
+      const tgtEl = appState.elements.find(e => e.id === tgt.elId);
+      const srcSub = src.subId ? (srcEl && (srcEl.items || []).find(it => it.id === src.subId)) : null;
+      const tgtSub = tgt.subId ? (tgtEl && (tgtEl.items || []).find(it => it.id === tgt.subId)) : null;
+      const ss = getComponentScope(srcEl, srcSub);
+      const ts = getComponentScope(tgtEl, tgtSub);
+      if (!ss || !ts) return false;
+      if (ss.scope !== ts.scope) return false;               // panel vs instalasi tidak boleh campur
+      if (ss.scope === "panel" && ss.panelId !== ts.panelId) return false; // beda panel tidak boleh
+      return true;
+    }
+    // Terapkan koneksi: set lampu.controlledBy = kunci saklar (append jika sudah ada)
+    function applyConnection(src, tgt) {
+      const sw = src.kind === "switch" ? src : tgt;
+      const lp = src.kind === "lamp" ? src : tgt;
+      const swKey = (sw.subId ? sw.elId + "|" + sw.subId : sw.elId);
+      const lpEl = appState.elements.find(e => e.id === lp.elId);
+      if (!lpEl) return false;
+      const lpSub = lp.subId ? (lpEl.items || []).find(it => it.id === lp.subId) : null;
+      const cur = lpSub ? lpSub.controlledBy : lpEl.controlledBy;
+      const keys = cur ? String(cur).split(",").map(s => s.trim()).filter(Boolean) : [];
+      if (keys.includes(swKey)) {
+        showToast("Sudah terhubung: " + componentLabel(lpEl, lpSub) + " ← " + swKey);
+        return true;
+      }
+      keys.push(swKey);
+      if (lpSub) lpSub.controlledBy = keys.join(",");
+      else lpEl.controlledBy = keys.join(",");
+      pushHistory();
+      return true;
+    }
+    function toggleConnectMode() {
+      appState.connectMode = !appState.connectMode;
+      appState.connectSource = null;
+      appState.selectedId = null;
+      appState.selectedPanelItemId = null;
+      // Mode Hubungkan & Simulasi saling eksklusif
+      if (appState.connectMode && appState.simMode) {
+        appState.simMode = false;
+        appState.simState = {};
+      }
+      updateToolbarButtons();
+      renderAll();
+      showToast(appState.connectMode
+        ? "Mode Hubungkan aktif — klik saklar lalu lampu (atau sebaliknya). Esc batal."
+        : "Mode Hubungkan nonaktif");
+    }
+    // Mulai Mode Hubungkan langsung dari lampu yang sedang dipilih di panel properti.
+    // Memakai lampu (top-level atau pilot sub-komponen panel) sebagai source, sehingga
+    // pengguna cukup klik 1x lagi di saklar target — alur 2-langkah tanpa toggle mode.
+    function startConnectFromSelected() {
+      const el = appState.elements.find(e => e.id === appState.selectedId);
+      if (!el) { showToast("Pilih lampu dulu"); return; }
+      const isSub = !!appState.selectedPanelItemId;
+      const subItem = isSub ? (el.items || []).find(it => it.id === appState.selectedPanelItemId) : null;
+      const kind = getConnectableKind(el, subItem);
+      if (kind !== "lamp") {
+        showToast("Fitur ini untuk LAMPU — pilih lampu di kanvas dulu");
+        return;
+      }
+      // Aktifkan mode hubungkan & jadikan lampu ini sebagai source
+      appState.connectMode = true;
+      appState.simMode = false;
+      appState.simState = {};
+      appState.connectSource = {
+        elId: el.id,
+        subId: subItem ? subItem.id : null,
+        kind: "lamp",
+        label: componentLabel(el, subItem)
+      };
+      // Seleksi tetap dipertahankan agar panel properti tidak hilang, tapi kanvas fokus ke koneksi
+      updateToolbarButtons();
+      renderAll();
+      showToast("Klik SAKLAR di kanvas untuk mengendalikan " + componentLabel(el, subItem) + " — Esc batal");
+    }
+    const btnConnect = document.getElementById("btn-connect");
+    if (btnConnect) btnConnect.addEventListener("click", toggleConnectMode);
 
     document.getElementById("btn-zoom-in").addEventListener("click", () => {
       appState.zoom = Math.min(1.6, +(appState.zoom + 0.1).toFixed(1));
@@ -5034,6 +6285,17 @@
 
       if (e.key === "Escape") {
         closeQuickEditModal();
+        // Escape: keluar dari mode hubungkan (atau batalkan pilihan source)
+        if (appState.connectMode) {
+          if (appState.connectSource) {
+            appState.connectSource = null;
+            updateToolbarButtons();
+            renderAll();
+            showToast("Pilihan dibatalkan — tekan Esc lagi untuk keluar");
+          } else {
+            toggleConnectMode();
+          }
+        }
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) redo(); else undo();
